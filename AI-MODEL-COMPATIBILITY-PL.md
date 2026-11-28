@@ -1,4 +1,4 @@
-# Zgodność modeli AI — ALL Photo AI Studio 1.8.0
+# Zgodność modeli AI — ALL Photo AI Studio 1.8.1
 
 Ten dokument rozróżnia **import pliku**, **inspekcję modelu** i **rzeczywiste uruchomienie zadania**. Samo dodanie modelu do biblioteki nie oznacza, że aplikacja potrafi go wykonać.
 
@@ -34,7 +34,7 @@ Status „warunkowo uruchamialny” oznacza jedynie, że model przeszedł podsta
 
 ## Czego jeszcze brakuje do pełnej edycji generatywnej offline
 
-Wersja 1.8.0 zawiera runtime MediaPipe Image Generator i ekran lokalnego generowania tekst-na-obraz. Nie zawiera wag modelu Stable Diffusion (użytkownik musi dostarczyć legalny, przekonwertowany katalog bins). Ekran nie udostępnia jeszcze image-to-image, inpainting ani pluginów ControlNet. Segmentacja osoby/ubrania nie jest tym samym co realistyczne generowanie nowych ubrań czy zmiana sylwetki. SDXL i Flux nie są obsługiwane przez ten backend — jego architektura docelowa to Stable Diffusion 1.5.
+Wersja 1.8.1 zawiera runtime MediaPipe Image Generator i ekran lokalnego generowania tekst-na-obraz. Nie zawiera wag modelu Stable Diffusion (użytkownik musi dostarczyć legalny, przekonwertowany katalog bins). Ekran nie udostępnia jeszcze image-to-image, inpainting ani pluginów ControlNet. Segmentacja osoby/ubrania nie jest tym samym co realistyczne generowanie nowych ubrań czy zmiana sylwetki. SDXL i Flux nie są obsługiwane przez ten backend — jego architektura docelowa to Stable Diffusion 1.5.
 
 Aby dodać tę funkcję bez udawania jej działania, potrzebne są:
 1. Dodać i przetestować pluginy warunkujące (np. ControlNet) oraz pipeline image-to-image i inpainting.
@@ -57,4 +57,4 @@ Najpierw dostarczyć legalny model SD 1.5 w formacie MediaPipe i przetestować g
 
 ## Status wydania
 
-Wersja 1.8.0 integruje MediaPipe Image Generator dla lokalnego tekst-na-obraz oraz opcjonalne pobranie i weryfikację modelu SD 1.5. Pełna lokalna edycja istniejących zdjęć, w tym zmiana ubrań i sylwetki, pozostaje do wykonania.
+Wersja 1.8.1 integruje MediaPipe Image Generator dla lokalnego tekst-na-obraz oraz opcjonalne pobranie i weryfikację modelu SD 1.5. Pełna lokalna edycja istniejących zdjęć, w tym zmiana ubrań i sylwetki, pozostaje do wykonania.
