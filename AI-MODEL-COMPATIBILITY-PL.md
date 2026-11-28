@@ -7,7 +7,7 @@ Ten dokument rozróżnia **import pliku**, **inspekcję modelu** i **rzeczywiste
 - Podstawowa edycja zdjęć, filtry, kadrowanie, obrót, odbicie, tekst, cofanie/ponawianie i eksport działają lokalnie.
 - Segmentacja osoby, wybranych klas ubioru i tła działa lokalnie przez MediaPipe Tasks Vision po pobraniu modelu segmentacji.
 - Lokalny chatbot korzysta z przygotowanej integracji MediaPipe Tasks GenAI i wymaga pobrania kompatybilnego pakietu modelu. Działa offline po pobraniu i poprawnym uruchomieniu modelu; szybkość i dostępna długość kontekstu zależą od pamięci oraz urządzenia.
-- Lokalny generator tekst-na-obraz wykorzystuje MediaPipe Image Generator dla modeli zgodnych z architekturą Stable Diffusion 1.5. Wymaga zaimportowania kompletnego katalogu modelu przekonwertowanego do formatu MediaPipe; samo dodanie biblioteki runtime nie dostarcza wag modelu.
+- Lokalny generator tekst-na-obraz wykorzystuje MediaPipe Image Generator dla modeli zgodnych z architekturą Stable Diffusion 1.5. Aplikacja udostępnia opcjonalne pobranie gotowego modelu społecznościowego `cuesetac/sd15-mediapipe` (archiwum ok. 2,07 GB) z Hugging Face; przed rozpakowaniem sprawdza SHA-256 `b8de2f5c339b63d9b9fb6c17d56b73128597e1189bda43965d86bc829b3cfc96`. Można też zaimportować własny katalog modelu MediaPipe. Wagi nie są dołączone do APK.
 - Retusz generatywny konkretnego zdjęcia nadal korzysta z wybranego przez użytkownika endpointu API. Wymaga klucza i może podlegać opłatom, limitom oraz zasadom dostawcy. Zdjęcie jest wysyłane do tego dostawcy.
 - Biblioteka pozwala importować pliki i przechowuje je w prywatnym katalogu aplikacji. Import ma limit zależny od wolnego miejsca, z rezerwą na działanie systemu.
 
@@ -24,6 +24,13 @@ Ten dokument rozróżnia **import pliku**, **inspekcję modelu** i **rzeczywiste
 | Inne | Nieobsługiwane | Plik może zostać zachowany, ale nie jest uruchamiany. |
 
 Status „warunkowo uruchamialny” oznacza jedynie, że model przeszedł podstawową inspekcję zgodności ogólnego adaptera. Nie gwarantuje poprawnych wyników dla dowolnego zadania AI.
+
+## Model SD 1.5 i licencja
+
+- Źródło modelu: [cuesetac/sd15-mediapipe na Hugging Face](https://huggingface.co/cuesetac/sd15-mediapipe).
+- Model jest przekonwertowaną wersją Stable Diffusion 1.5 i jest udostępniany na licencji CreativeML OpenRAIL-M. Przed użyciem należy przeczytać jej warunki i ograniczenia zastosowań; aplikacja nie zmienia licencji modelu.
+- Archiwum jest pobierane bezpośrednio z Hugging Face, a aplikacja odrzuca plik, jeśli suma SHA-256 nie zgadza się z opublikowaną wartością.
+- Pobranie i rozpakowanie wymaga około 6 GB wolnego miejsca, stabilnego internetu i może potrwać. Model pozostaje w prywatnym katalogu aplikacji.
 
 ## Czego jeszcze brakuje do pełnej edycji generatywnej offline
 
@@ -50,4 +57,4 @@ Najpierw dostarczyć legalny model SD 1.5 w formacie MediaPipe i przetestować g
 
 ## Status wydania
 
-Wersja 1.8.0 integruje MediaPipe Image Generator dla lokalnego tekst-na-obraz, ale wymaga osobnego importu przekonwertowanych wag SD 1.5. Pełna lokalna edycja istniejących zdjęć, w tym zmiana ubrań i sylwetki, pozostaje do wykonania.
+Wersja 1.8.0 integruje MediaPipe Image Generator dla lokalnego tekst-na-obraz oraz opcjonalne pobranie i weryfikację modelu SD 1.5. Pełna lokalna edycja istniejących zdjęć, w tym zmiana ubrań i sylwetki, pozostaje do wykonania.
