@@ -31,31 +31,29 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Sprawdź kompilację źródeł (bez publikowania APK debug)
-        run: gradle --no-daemon :app:assembleDebug
-
-      - name: Sprawdź trwały klucz podpisujący
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Sprawdź kompilację i testy jednostkowe
         run: |
-          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Brak sekretu ${name}. Kompilacja źródeł przeszła, ale publikacja instalatora Release wymaga trwałego klucza."
-              exit 1
-            fi
-          done
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/all-photo-release.jks"
-          test -s "$RUNNER_TEMP/all-photo-release.jks"
+          gradle --no-daemon :app:assembleDebug
+          gradle --no-daemon :app:testDebugUnitTest
+
+      - name: Odtwórz prywatny pakiet podpisujący z GitHub Secret
+        env:
+          ANDROID_SIGNING_BUNDLE_BASE64: ${{ secrets.ANDROID_SIGNING_BUNDLE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_SIGNING_BUNDLE_BASE64" ]; then
+            echo "::error::Dodaj Actions Secret ANDROID_SIGNING_BUNDLE_BASE64 z prywatnego pakietu podpisującego."
+            exit 1
+          fi
+          echo "$ANDROID_SIGNING_BUNDLE_BASE64" | base64 --decode > "$RUNNER_TEMP/signing-bundle.zip"
+          mkdir -p "$RUNNER_TEMP/signing"
+          unzip -q "$RUNNER_TEMP/signing-bundle.zip" -d "$RUNNER_TEMP/signing"
+          test -s "$RUNNER_TEMP/signing/all-photo-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/signing/all-photo-release.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$(cat "$RUNNER_TEMP/signing/store-password.txt")" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$(cat "$RUNNER_TEMP/signing/key-password.txt")" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$(cat "$RUNNER_TEMP/signing/key-alias.txt")" >> "$GITHUB_ENV"
 
       - name: Zbuduj podpisany APK Release
-        env:
-          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/all-photo-release.jks
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle --no-daemon :app:clean :app:assembleRelease
 
       - name: Zweryfikuj APK i podpis
@@ -84,5 +82,5 @@ jobs:
           TAG="v1.3.0-build-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" ALL-PHOTO-AI-STUDIO.apk ALL-PHOTO-AI-STUDIO-SHA256.txt \
             --title "ALL PHOTO AI STUDIO 1.3.0 - Release APK" \
-            --notes "Podpisany instalator Android Release. Commit: ${GITHUB_SHA}. Weryfikacja SHA-256 przed instalacją jest dostępna w aplikacji." \
+            --notes "Podpisany instalator Android Release. Commit: ${GITHUB_SHA}. APK podpisany stałym kluczem projektu; suma SHA-256 w pliku obok." \
             --target "${GITHUB_SHA}"
