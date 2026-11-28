@@ -27,10 +27,13 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
+
 dependencies {
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("com.google.mlkit:segmentation-selfie:16.0.0-beta6")
