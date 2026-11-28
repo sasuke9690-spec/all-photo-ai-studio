@@ -3,6 +3,7 @@ package pl.allai.studio
 import androidx.activity.ComponentActivity
 import android.app.AlertDialog
 import android.content.ContentValues
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -98,6 +99,9 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, dp(4))
         }, matchWrap())
+        page.addView(actionButton("Uruchom lokalnego asystenta AI") {
+            startActivity(Intent(this, LocalAiChatActivity::class.java))
+        })
         page.addView(TextView(this).apply {
             text = "Edytor zdjęć • narzędzia lokalne AI"
             textSize = 14f
