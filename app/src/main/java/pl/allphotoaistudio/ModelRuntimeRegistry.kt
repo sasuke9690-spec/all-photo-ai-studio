@@ -27,10 +27,15 @@ object ModelRuntimeRegistry {
                 ext, State.IMPORT_ONLY, "llama.cpp / GGUF",
                 "Plik zapisany. Silnik llama.cpp/JNI nie jest jeszcze dołączony do tej wersji, więc model nie zostanie uruchomiony."
             )
-            "onnx" -> Assessment(
-                ext, State.IMPORT_ONLY, "ONNX Runtime Mobile",
-                "Plik zapisany. Do uruchomienia potrzebny jest ONNX Runtime oraz adapter z wejściami i wyjściami zgodnymi z tym modelem."
-            )
+            "onnx" -> {
+                val detail = try {
+                    val info = OnnxModelRuntime.inspect(file)
+                    "ONNX Runtime Android jest dołączony. Wejścia: ${info.inputs.joinToString()}. Wyjścia: ${info.outputs.joinToString()}. Ogólny adapter wykonuje modele z jednym wejściem float32; inne typy wymagają adaptera zadania."
+                } catch (e: Exception) {
+                    "ONNX Runtime jest dołączony, ale model nie przeszedł inspekcji: ${e.message}"
+                }
+                Assessment(ext, State.RUNNABLE, "ONNX Runtime Android 1.32", detail)
+            }
             "tflite", "litert" -> Assessment(
                 ext, State.IMPORT_ONLY, "LiteRT / TensorFlow Lite",
                 "Plik zapisany. Sam format nie określa zadania ani kształtów tensorów; wymagany jest zgodny adapter modelu."
