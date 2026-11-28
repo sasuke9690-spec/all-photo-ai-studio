@@ -43,6 +43,9 @@ object ModelRuntimeRegistry {
                             if (compatible) "Graf przeszedł podstawową kontrolę dla adaptera pojedynczego tensora FLOAT32; wymagane jest jeszcze właściwe przygotowanie danych dla zadania."
                             else "Nie pasuje do ogólnego adaptera pojedynczego wejścia/wyjścia FLOAT32."
                     )
+                } catch (e: LinkageError) {
+                    Assessment(ext, State.IMPORT_ONLY, "ONNX Runtime Android 1.32",
+                        "Natywny runtime ONNX nie jest dostępny w tym środowisku testowym/uruchomieniowym. Plik nie jest oznaczany jako uruchamialny.")
                 } catch (e: Exception) {
                     Assessment(ext, State.IMPORT_ONLY, "ONNX Runtime Android 1.32",
                         "Inspekcja nie powiodła się; plik nie jest oznaczany jako uruchamialny. ${e.message}")
@@ -60,6 +63,9 @@ object ModelRuntimeRegistry {
                             if (compatible) "Model przeszedł podstawową kontrolę adaptera FLOAT32; potrzebne jest jeszcze właściwe przygotowanie danych dla zadania."
                             else "Model nie pasuje do ogólnego adaptera FLOAT32 o stałych wymiarach."
                     )
+                } catch (e: LinkageError) {
+                    Assessment(ext, State.IMPORT_ONLY, "LiteRT Interpreter 1.4.2",
+                        "Natywny runtime LiteRT nie jest dostępny w tym środowisku testowym/uruchomieniowym. Plik nie jest oznaczany jako uruchamialny.")
                 } catch (e: Exception) {
                     Assessment(ext, State.IMPORT_ONLY, "LiteRT Interpreter 1.4.2",
                         "Inspekcja nie powiodła się; plik nie jest oznaczany jako uruchamialny. ${e.message}")
