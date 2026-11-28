@@ -89,6 +89,15 @@ class SmartMaintenanceActivity : Activity() {
                     JSONObject(response.body?.string() ?: error("Pusta odpowiedź"))
                 }
                 val tag = release.optString("tag_name", "brak tagu")
+                val latestVersion = Regex("^v?(\\d+)\\.(\\d+)\\.(\\d+)").find(tag)
+                    ?: error("Najnowsze wydanie nie ma numeru wersji. Nie instaluję nieznanego ani starszego APK.")
+                val currentVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "0.0.0"
+                val currentParts = Regex("^(\\d+)\\.(\\d+)\\.(\\d+)").find(currentVersion)
+                    ?: error("Nie można odczytać bieżącej wersji aplikacji")
+                val latestParts = (1..3).map { latestVersion.groupValues[it].toInt() }
+                val installedParts = (1..3).map { currentParts.groupValues[it].toInt() }
+                val newer = latestParts.zip(installedParts).firstOrNull { it.first != it.second }?.let { it.first > it.second } ?: false
+                if (!newer) error("Aplikacja ma już wersję $currentVersion lub nowszą. Brak aktualizacji do zainstalowania.")
                 val assets = release.optJSONArray("assets") ?: error("Wydanie nie zawiera plików")
                 var apkUrl: String? = null
                 var checksumUrl: String? = null
