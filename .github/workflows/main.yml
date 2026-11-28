@@ -11,6 +11,7 @@ on:
       - feature/all-studio-expansion-1.8.0
       - feature/all-studio-expansion-1.8.1
       - feature/all-studio-expansion-1.8.2
+      - feature/all-ai-clone-2.0.0
 
 permissions:
   contents: write
