@@ -68,7 +68,9 @@ object OnnxModelRuntime {
                 OnnxTensor.createTensor(env, FloatBuffer.wrap(values), shape).use { input ->
                     session.run(mapOf(inputName to input)).use { result ->
                         require(result.size() > 0) { "Model nie zwrócił żadnego wyniku." }
-                        val output = result[0].value.value
+                        val outputTensor = result[0].value as? OnnxTensor
+                            ?: error("Pierwsze wyjście modelu nie jest tensorem.")
+                        val output = outputTensor.value
                         val flattened = ArrayList<Float>()
                         flatten(output, flattened)
                         return flattened.toFloatArray()
