@@ -127,14 +127,8 @@ class AiLibraryActivity : Activity() {
             contentResolver.openInputStream(uri)?.use { input ->
                 destination.outputStream().use { output -> input.copyTo(output) }
             } ?: error("Nie można odczytać pliku")
-            val ext = destination.extension.lowercase()
-            val runtime = when (ext) {
-                "task" -> "MediaPipe GenAI — format obsługiwany przez lokalny czat (wymaga zgodności modelu)"
-                "gguf" -> "GGUF — zapisano; wymaga silnika kompatybilnego z GGUF"
-                "onnx" -> "ONNX — zapisano; wymaga odpowiedniego runtime i modelu"
-                "tflite" -> "TFLite — zapisano; wymaga zgodnego runtime"
-                else -> "Nieznany format — plik zapisano, uruchomienie może nie być obsługiwane"
-            }
+            val assessment = ModelRuntimeRegistry.inspect(destination)
+            val runtime = "${assessment.state} • ${assessment.runtime}: ${assessment.detail}"
             entries.add(Entry(UUID.randomUUID().toString(), name, "Zaimportowany model", localPath = destination.absolutePath, format = runtime))
             saveEntries(); renderEntries()
             toast("Model zapisany. $runtime")
