@@ -1,47 +1,50 @@
 # ALL PHOTO AI STUDIO
 
-Aplikacja Android rozwijana jako lokalne studio zdjęć i multimediów.
+Aplikacja Android rozwijana jako lokalne studio zdjęć, multimediów i narzędzi AI.
 
-## Funkcje obecne w kodzie (build 1.2.0 — zakres źródła, nie certyfikat testów na telefonie)
+## Funkcje w kodzie — wersja 1.3.0
+
 - Edytor zdjęć offline: jasność, kontrast, nasycenie, filtry, obrót, odbicie, kadrowanie, tekst, cofanie i ponawianie.
 - Import zdjęć przez Android Storage Access Framework.
-- Ograniczone dekodowanie zdjęć do maksymalnie 3072 px na dłuższej krawędzi w roboczej kopii edytora, aby ograniczyć zużycie pamięci.
-- Studio GIF: tworzenie animowanego GIF z wielu zdjęć; własny enkoder GIF89a, paleta 3-3-2, LZW, pętla bez końca i przetwarzanie klatek pojedynczo przy rozdzielczości do 480 px.\n- Studio osi czasu MP4: sekwencja zdjęć i filmów, zmiana kolejności, usuwanie klipów, opcjonalny zapętlony podkład audio; eksport H.264 przez AndroidX Media3 Transformer.\n- Podstawowe Studio 3D: podgląd i obracanie sześcianu/piramidy przez OpenGL ES 2.0, sterowanie dotykiem i automatyczny obrót.\n- Generatywny retusz AI: połączenie z konfigurowalnym endpointem HTTPS zgodnym z OpenAI Images Edits; polecenie tekstowe, wynik zapisywany w Galerii; klucz API szyfrowany przez Android Keystore. Wymaga własnego klucza i dostawcy.
-- Lokalny chatbot Gemma 3 1B IT w formacie MediaPipe .task (wymaga pobrania modelu i zgodności urządzenia).
-- Biblioteka importowanych modeli i usług AI; import nie oznacza, że każdy format można uruchomić.
-- Eksport/import kopii danych aplikacji do zewnętrznego archiwum ZIP.
+- Studio GIF: tworzenie animowanego GIF z wielu zdjęć.
+- Studio MP4: sekwencje zdjęć i filmów, zmiana kolejności klipów, opcjonalny podkład audio i eksport H.264 przez AndroidX Media3 Transformer.
+- Podstawowe Studio 3D: obiekty demonstracyjne OpenGL ES 2.0, obracanie dotykiem i automatyczny obrót.
+- Generatywny retusz AI przez skonfigurowany endpoint HTTPS zgodny z OpenAI Images Edits. Wymaga własnego klucza API i dostawcy; klucz jest szyfrowany przez Android Keystore.
+- Lokalny chatbot Gemma 3 1B IT w formacie MediaPipe .task. Model trzeba pobrać; działanie zależy od zgodności urządzenia i dostępnej pamięci.
+- Biblioteka modeli i usług AI: dodawanie odnośników oraz import plików. Rejestr formatów wyraźnie rozróżnia modele uruchamialne, importowane i wymagające konwersji.
+- Kopia zapasowa i odzyskiwanie danych aplikacji w archiwum ZIP.
+- Centrum utrzymania: sprawdzanie GitHub Releases, pobieranie APK, weryfikacja SHA-256 przed instalacją, diagnostyka oraz bezpieczne usuwanie starych plików tymczasowych. Instalację zawsze zatwierdza użytkownik w Androidzie.
 
-## Ważne: funkcje w trakcie rozwoju
-Ta wersja nadal nie jest pełnym pakietem profesjonalnym. Funkcje opisane powyżej zostały dodane do kodu, ale muszą przejść build oraz testy na fizycznym telefonie. Nie zawiera jeszcze:
-- eksportu animowanych GIF,
-- zaawansowanej wielościeżkowej osi czasu i pełnego edytora wideo,
-- pełnego silnika scen 3D, modelowania i renderowania 3D,
-- kompletnego generatywnego retuszu AI, usuwania obiektów i zmiany tła,
-- adapterów uruchomieniowych dla wszystkich modeli GGUF, ONNX, LiteRT/TFLite i Stable Diffusion.
+## Ograniczenia — bez obietnic nieistniejących funkcji
 
-Nie ma jednego silnika uruchamiającego każdy model AI. Obsługa kolejnych formatów wymaga osobnych runtime'ów, adapterów, pamięci i testów zgodności.
+To nie jest uniwersalny silnik uruchamiający dowolny model AI. Nie wszystkie formaty i architektury można uruchomić przez samo skopiowanie pliku. GGUF wymaga np. silnika llama.cpp/JNI, ONNX — ONNX Runtime i adaptera, a modele Stable Diffusion — osobnego pipeline'u, wag i optymalizacji. W tej wersji import pliku nie oznacza obsługi wykonania.
 
-## Wydajność i wymagania
+Nie należy traktować podstawowego podglądu 3D jako pełnego programu do modelowania 3D ani osi czasu MP4 jako profesjonalnego, wielościeżkowego edytora. Zaawansowane funkcje, w tym pełny silnik 3D, pełny edytor wideo, eksport GIF, kolejne runtime'y i zaawansowane narzędzia generatywne, wymagają osobnych implementacji i testów.
+
+Bezpłatne chatboty i usługi zewnętrzne mogą mieć własne limity, kolejki, wymagania konta lub opłaty. Aplikacja nie może zagwarantować nielimitowanego dostępu do usług stron trzecich.
+
+## Wymagania techniczne
+
 - Android 8.0+ (minSdk 26).
 - Java 17, Gradle 8.9, Android Gradle Plugin 8.7.3, SDK 35.
-- Renderowanie MP4 korzysta z Android MediaCodec przez Media3. Dostępne kodeki i maksymalna rozdzielczość zależą od urządzenia.
-- Duże modele AI mogą wymagać wielu GB pamięci i miejsca. Aplikacja nie powinna jednocześnie ładować wielu dużych modeli.
+- Renderowanie MP4 korzysta z kodeków dostępnych na urządzeniu przez Media3/MediaCodec.
+- Duże modele AI mogą wymagać wielu GB pamięci RAM i wolnego miejsca.
+
+## Podpisywanie instalatora Release
+
+Workflow buduje wyłącznie wariant **Release**, nie publikuje APK debug jako instalatora. Do podpisu wymagany jest trwały, prywatny klucz Android Keystore zapisany w GitHub Actions Secrets:
+
+- `ANDROID_KEYSTORE_BASE64` — zawartość pliku JKS/keystore zakodowana Base64,
+- `ANDROID_KEYSTORE_PASSWORD`,
+- `ANDROID_KEY_ALIAS`,
+- `ANDROID_KEY_PASSWORD`.
+
+Klucz musi być zachowany na przyszłość. Nie wolno umieszczać go w publicznym repozytorium ani generować nowego klucza przy każdej kompilacji, ponieważ Android nie pozwoli wtedy zainstalować aktualizacji nad poprzednią wersją. Workflow celowo przerywa kompilację, jeśli sekrety nie są skonfigurowane.
 
 ## Kopie zapasowe
-Workflow GitHub Actions publikuje:
-1. APK jako artefakt Actions z retencją 90 dni.
-2. Wersjonowaną kopię APK w GitHub Releases.
-3. Plik SHA-256 do weryfikacji integralności APK.
 
-Kopia APK pozwala ponownie zainstalować aplikację. Nie przywraca automatycznie prywatnych danych ani pobranych modeli. Aby zachować dane po odinstalowaniu lub resecie telefonu, użyj w aplikacji funkcji **Kopia zapasowa i odzyskiwanie** i zapisz ZIP poza telefonem, np. w chmurze lub na komputerze.
+Wydanie publikuje APK, plik SHA-256 i artefakt Actions (retencja 90 dni). Kopia APK nie zawiera prywatnych danych ani pobranych modeli. Przed aktualizacją lub odinstalowaniem zapisz kopię ZIP z poziomu aplikacji poza telefonem.
 
-## Kompilacja
-GitHub Actions buduje APK poleceniem:
+## Testy
 
-```bash
-gradle --no-daemon :app:assembleDebug
-```
-
-Plik wynikowy: `app/build/outputs/apk/debug/app-debug.apk`.
-
-Build debug jest przeznaczony do instalacji i testów. Nie jest to produkcyjny podpisany pakiet do publikacji w Google Play.
+Udany build Gradle potwierdza kompilację, a weryfikacja podpisu potwierdza podpis APK. Żadne z tych działań nie zastępuje testu instalacji i działania na fizycznym telefonie. Nie deklarujemy funkcji jako przetestowanych, dopóki nie przejdą testów urządzeniowych.
