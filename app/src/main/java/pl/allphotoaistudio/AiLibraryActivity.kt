@@ -47,7 +47,7 @@ class AiLibraryActivity : Activity() {
             setPadding(0, 0, 0, 10)
         }, wrap())
         root.addView(TextView(this).apply {
-            text = "Dodawaj własne modele open source, chatboty, generatory obrazów i narzędzia AI. Linki otwierają usługę w przeglądarce. Pliki modeli zapisują się na telefonie."
+            text = "Dodawaj modele open source, chatboty, generatory i narzędzia AI. Import nie oznacza automatycznie możliwości uruchomienia. ONNX/TFLite wymagają zgodnego pojedynczego wejścia i wyjścia FLOAT32; GGUF, .task i checkpointy mogą wymagać osobnego silnika lub konwersji. W tej wersji nie ma jeszcze lokalnego silnika Stable Diffusion/Flux — generatywny retusz działa przez skonfigurowane API."
             textSize = 13f
             setTextColor(0xFFCDD4E0.toInt())
             setPadding(0, 0, 0, 12)
@@ -124,9 +124,30 @@ class AiLibraryActivity : Activity() {
             val safeName = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
             val dir = File(filesDir, "models/imported").apply { mkdirs() }
             val destination = File(dir, "${UUID.randomUUID()}_$safeName")
-            contentResolver.openInputStream(uri)?.use { input ->
-                destination.outputStream().use { output -> input.copyTo(output) }
-            } ?: error("Nie można odczytać pliku")
+            val available = android.os.StatFs(filesDir.absolutePath).availableBytes
+            val reportedSize = contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+            val reserve = 256L * 1024L * 1024L
+            val maximum = minOf(4L * 1024L * 1024L * 1024L, (available - reserve).coerceAtLeast(0L))
+            if (reportedSize > maximum) error("Plik jest za duży lub brakuje miejsca. Wolne miejsce: ${available / (1024L * 1024L)} MB.")
+            try {
+                contentResolver.openInputStream(uri)?.use { input ->
+                    destination.outputStream().buffered().use { output ->
+                        val buffer = ByteArray(128 * 1024)
+                        var copied = 0L
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            copied += count
+                            if (copied > maximum) error("Import przerwany: przekroczono bezpieczny limit dostępnego miejsca.")
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                } ?: error("Nie można odczytać pliku")
+                if (destination.length() == 0L) error("Wybrany plik jest pusty.")
+            } catch (e: Exception) {
+                destination.delete()
+                throw e
+            }
             val assessment = ModelRuntimeRegistry.inspect(destination)
             val runtime = "${assessment.state} • ${assessment.runtime}: ${assessment.detail}"
             entries.add(Entry(UUID.randomUUID().toString(), name, "Zaimportowany model", localPath = destination.absolutePath, format = runtime))

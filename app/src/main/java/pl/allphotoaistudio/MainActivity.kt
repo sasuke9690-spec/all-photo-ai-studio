@@ -75,7 +75,7 @@ class MainActivity : Activity() {
         addButton(root, "Cofnij wszystkie zmiany") { resetImage() }
         addButton(root, "Zapisz w Galerii") { saveImage() }
         addButton(root, "Udostępnij zdjęcie") { shareImage() }
-        addButton(root, "Lokalny chatbot AI — bez limitu i offline") { startActivity(Intent(this, LocalChatActivity::class.java)) }
+        addButton(root, "Lokalny chatbot AI — offline po pobraniu modelu") { startActivity(Intent(this, LocalChatActivity::class.java)) }
         addButton(root, "Chatboty online — OpenRouter i własne modele API") { startActivity(Intent(this, RemoteChatActivity::class.java)) }
         addButton(root, "Biblioteka modeli i programów AI") { startActivity(Intent(this, AiLibraryActivity::class.java)) }
         addButton(root, "Kopia zapasowa i odzyskiwanie") { startActivity(Intent(this, BackupActivity::class.java)) }
@@ -83,7 +83,9 @@ class MainActivity : Activity() {
         addButton(root, "Centrum chatbotów AI") { chatbotHub() }
         addButton(root, "Darmowe generatory zdjęć AI") { imageAiHub() }
         addButton(root, "Lokalne AI: wycinanie osoby, ubrań i tła") { startActivity(Intent(this, LocalImageToolsActivity::class.java)) }
-        addButton(root, "Generatywny retusz AI / usuwanie obiektów (API)") { startActivity(Intent(this, AiRetouchActivity::class.java)) }
+        addButton(root, "LOKALNY GENERATOR OBRAZÓW AI — MediaPipe") { startActivity(Intent(this, LocalImageGenerationActivity::class.java)) }
+        addButton(root, "REALISTYCZNA EDYCJA ZDJĘĆ AI — ubrania, sylwetka, tło") { startActivity(Intent(this, AiRetouchActivity::class.java)) }
+        addButton(root, "ALL — studio tekstowe, fikcja 18+ i lokalny autor AI") { startActivity(Intent(this, TextStudioActivity::class.java)) }
         addButton(root, "Funkcje AI") { aiInfo() }
         root.addView(TextView(this).apply {
             text = "Edycja podstawowa działa offline. Oryginał pozostaje bez zmian. Funkcje generatywnej AI wymagają bezpiecznego połączenia z usługą AI."
@@ -374,7 +376,7 @@ class MainActivity : Activity() {
 
     private fun aiInfo() {
         AlertDialog.Builder(this).setTitle("Moduł AI")
-            .setMessage("Moduł lokalny wykonuje segmentację osoby, ubrań, włosów, skóry i tła na urządzeniu. Nie generuje jeszcze nowych ubrań ani realistycznych scen. Do generatywnej edycji (img2img/inpainting) potrzebny jest osobny silnik dyfuzji i zgodny model. Zewnętrzny retusz nadal wymaga własnego API.")
+            .setMessage("Moduł lokalny zawiera segmentację osoby, ubrań, włosów, skóry i tła oraz generator tekst-na-obraz Stable Diffusion 1.5 przez MediaPipe Image Generator. W ekranie „LOKALNY GENERATOR OBRAZÓW AI” można pobrać model SD 1.5 z Hugging Face (ok. 2,07 GB; przed rozpakowaniem kontrola SHA-256) lub zaimportować własny katalog MediaPipe. Generowanie odbywa się na telefonie po pobraniu modelu. To nie jest jeszcze pełna edycja istniejącego zdjęcia: realistyczna zmiana ubrań i sylwetki, inpainting oraz img2img wymagają dodatkowych pipeline’ów i nie są dostępne lokalnie. Retusz generatywny istniejącego zdjęcia nadal korzysta z skonfigurowanego endpointu API, który może mieć własne opłaty i limity. SDXL, Flux i GGUF nie są obsługiwane przez ten ekran. ONNX/TFLite wymagają adapterów konkretnych zadań.")
             .setPositiveButton("OK", null).show()
     }
 

@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application
+        android:icon="@drawable/ic_dragon"
+        android:roundIcon="@drawable/ic_dragon"
         android:usesCleartextTraffic="false"
         android:label="ALL PHOTO AI STUDIO"
         android:supportsRtl="true"
@@ -21,10 +23,12 @@
         <activity android:name=".BackupActivity" android:exported="false" />
         <activity android:name=".SmartMaintenanceActivity" android:exported="false" />
         <activity android:name=".AiLibraryActivity" android:exported="false" />
+        <activity android:name=".TextStudioActivity" android:exported="false" />
         <activity android:name=".LocalChatActivity" android:exported="false" />
         <activity android:name=".RemoteChatActivity" android:exported="false" />
         <activity android:name=".MediaStudioActivity" android:exported="false" />
         <activity android:name=".AiRetouchActivity" android:exported="false" />
+        <activity android:name=".LocalImageGenerationActivity" android:exported="false" />
         <activity android:name=".LocalImageToolsActivity" android:exported="false" />
         <activity android:name=".GifStudioActivity" android:exported="false" />
         <activity android:name=".Scene3DActivity" android:exported="false" />

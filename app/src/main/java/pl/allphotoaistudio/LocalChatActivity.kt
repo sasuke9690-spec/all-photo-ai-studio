@@ -105,6 +105,10 @@ class LocalChatActivity : Activity() {
         }
         root.addView(clear, wrap())
         setContentView(root)
+        intent.getStringExtra("initial_prompt")?.takeIf { it.isNotBlank() }?.let {
+            input.setText(it)
+            status.text = "Polecenie ze Studio Tekstowego gotowe. Uruchom model i naciśnij Wyślij."
+        }
 
         if (modelFile.isFile && modelFile.length() >= minimumModelBytes) {
             loadModel()

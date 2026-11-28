@@ -65,7 +65,7 @@ class AiRetouchActivity : Activity() {
             setTextColor(-1)
         }, wrap())
         root.addView(TextView(this).apply {
-            text = "Wysyła wybrane zdjęcie do skonfigurowanego endpointu zgodnego z OpenAI Images Edits. Możesz opisać retusz, usuwanie obiektu, zmianę tła lub stylu. Klucz API jest szyfrowany Android Keystore i nie jest zapisywany w kodzie."
+            text = "Generatywna edycja istniejących zdjęć: realistyczna zmiana ubrań, subtelna korekta sylwetki, nowe tło, retusz i poprawa jakości. Presety pomagają zachować twarz, pozę i naturalne światło. Wymaga zgodnego endpointu API i klucza."
             textSize = 13f
             setTextColor(0xFFCDD4E0.toInt())
             setPadding(0, 8, 0, 12)
@@ -81,6 +81,17 @@ class AiRetouchActivity : Activity() {
         root.addView(modelField, wrap())
         root.addView(keyField, wrap())
         root.addView(promptField, wrap())
+        root.addView(TextView(this).apply {
+            text = "SZYBKIE PRESETY REALISTYCZNEJ EDYCJI"
+            textSize = 14f
+            setTextColor(0xFF80CBC4.toInt())
+            setPadding(0, 12, 0, 4)
+        }, wrap())
+        addButton(root, "Zmień ubranie — realistycznie") { applyPreset("clothes") }
+        addButton(root, "Popraw sylwetkę — naturalnie") { applyPreset("body") }
+        addButton(root, "Zmień tło — realistyczna fotografia") { applyPreset("background") }
+        addButton(root, "Zmień ubranie, sylwetkę i tło") { applyPreset("all") }
+        addButton(root, "Zachowaj osobę, popraw jakość zdjęcia") { applyPreset("restore") }
         addButton(root, "Zapisz ustawienia usługi") { saveSettings() }
         addButton(root, "Wykonaj generatywny retusz") { runEdit() }
         status = TextView(this).apply {
@@ -132,6 +143,19 @@ class AiRetouchActivity : Activity() {
         status.text = "Zdjęcie wybrane. Wpisz polecenie retuszu."
     }
 
+    private fun applyPreset(kind: String) {
+        val identity = "Zachowaj tę samą osobę, rozpoznawalną twarz, fryzurę, odcień skóry, pozę, anatomię, proporcje i kadr. Nie zmieniaj tożsamości ani liczby osób. Wynik ma wyglądać jak prawdziwe zdjęcie wykonane aparatem, bez efektu ilustracji, plastiku, CGI ani filtrów beauty. Zachowaj naturalną teksturę skóry, realistyczne dłonie, palce, fałdy materiału, cienie, odbicia i kierunek światła. "
+        val task = when (kind) {
+            "clothes" -> "Zmień wyłącznie ubranie na: [WPISZ DOKŁADNIE JAKI STRÓJ]. Ubranie ma naturalnie układać się na ciele, mieć realistyczny krój, szwy, fakturę i fałdy. Strój ma w pełni zakrywać intymne części ciała. Nie zmieniaj sylwetki, twarzy, pozy ani tła."
+            "body" -> "Wykonaj subtelną, wiarygodną korektę sylwetki: [OPISZ ZMIANĘ]. Zachowaj realistyczną anatomię i naturalne proporcje. Nie deformuj kończyn ani ubrania. Nie zmieniaj twarzy, pozy, stroju ani tła."
+            "background" -> "Zmień wyłącznie tło na: [OPISZ MIEJSCE LUB SCENERIĘ]. Dopasuj perspektywę, głębię ostrości, temperaturę barwową, oświetlenie i cienie do fotografowanej osoby. Nie zmieniaj osoby, stroju ani pierwszego planu."
+            "all" -> "Wprowadź następujące zmiany: strój [OPISZ], sylwetka [OPISZ], tło [OPISZ]. Każdą zmianę wykonaj spójnie z perspektywą i oświetleniem zdjęcia. Nie modyfikuj elementów, których nie wymieniono. Ubranie ma pozostać w pełni zakrywające."
+            else -> "Popraw jakość fotografii: naturalny balans bieli, ekspozycję, szczegółowość i redukcję szumu. Nie zmieniaj wyglądu osoby, ubrań, sylwetki, pozy ani tła. Nie wygładzaj nadmiernie skóry i nie dodawaj nowych elementów."
+        }
+        promptField.setText(identity + task + " Jeśli nie da się wykonać zmiany bez naruszenia pozostałych elementów, zachowaj oryginał tych elementów.")
+        status.text = "Wstawiono preset. Uzupełnij pola [W NAWIASACH] i uruchom retusz."
+    }
+
     private fun saveSettings() {
         val endpoint = endpointField.text.toString().trim()
         val model = modelField.text.toString().trim()
@@ -175,6 +199,7 @@ class AiRetouchActivity : Activity() {
                     .addFormDataPart("prompt", prompt)
                     .addFormDataPart("n", "1")
                     .addFormDataPart("size", "1024x1024")
+                    .addFormDataPart("input_fidelity", "high")
                     .addFormDataPart("image", "source-image", imageBody)
                     .build()
                 val request = Request.Builder().url(endpoint)
