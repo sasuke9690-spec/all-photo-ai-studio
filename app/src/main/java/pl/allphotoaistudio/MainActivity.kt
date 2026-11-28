@@ -76,6 +76,7 @@ class MainActivity : Activity() {
         addButton(root, "Zapisz w Galerii") { saveImage() }
         addButton(root, "Udostępnij zdjęcie") { shareImage() }
         addButton(root, "Lokalny chatbot AI — bez limitu i offline") { startActivity(Intent(this, LocalChatActivity::class.java)) }
+        addButton(root, "Chatboty online — OpenRouter i własne modele API") { startActivity(Intent(this, RemoteChatActivity::class.java)) }
         addButton(root, "Biblioteka modeli i programów AI") { startActivity(Intent(this, AiLibraryActivity::class.java)) }
         addButton(root, "Kopia zapasowa i odzyskiwanie") { startActivity(Intent(this, BackupActivity::class.java)) }
         addButton(root, "Inteligentne aktualizacje, diagnostyka i naprawa") { startActivity(Intent(this, SmartMaintenanceActivity::class.java)) }
