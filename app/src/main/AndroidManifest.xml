@@ -7,6 +7,7 @@
         android:label="ALL PHOTO AI STUDIO"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name=".BackupActivity" android:exported="false" />
         <activity android:name=".AiLibraryActivity" android:exported="false" />
         <activity android:name=".LocalChatActivity" android:exported="false" />
         <activity
