@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: apk-build-main
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -34,13 +38,16 @@ jobs:
         run: |
           test -s app/build/outputs/apk/debug/app-debug.apk
           cp app/build/outputs/apk/debug/app-debug.apk ALL-PHOTO-AI-STUDIO.apk
-          ls -lh ALL-PHOTO-AI-STUDIO.apk
+          sha256sum ALL-PHOTO-AI-STUDIO.apk > ALL-PHOTO-AI-STUDIO-SHA256.txt
+          ls -lh ALL-PHOTO-AI-STUDIO.apk ALL-PHOTO-AI-STUDIO-SHA256.txt
 
       - name: Zapisz APK jako artefakt (90 dni)
         uses: actions/upload-artifact@v4
         with:
           name: ALL-PHOTO-AI-STUDIO-APK
-          path: ALL-PHOTO-AI-STUDIO.apk
+          path: |
+            ALL-PHOTO-AI-STUDIO.apk
+            ALL-PHOTO-AI-STUDIO-SHA256.txt
           if-no-files-found: error
           retention-days: 90
 
