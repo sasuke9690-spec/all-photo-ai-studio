@@ -60,7 +60,7 @@ class TextStudioActivity : Activity() {
         textField = field("Treść tekstu", "")
         textField.minLines = 9
         textField.gravity = android.view.Gravity.TOP
-        root.addView(textField, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(textField, LinearLayout.LayoutParams(-1, dp(240)))
 
         addButton(root, "Utwórz / popraw z lokalnym chatbotem AI") { sendToLocalAi() }
         addButton(root, "Zapisz tekst na urządzeniu") { saveDraft() }
@@ -75,6 +75,8 @@ class TextStudioActivity : Activity() {
         root.addView(status, wrap())
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     private fun wrap() = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT)
 
