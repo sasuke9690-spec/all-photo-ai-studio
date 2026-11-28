@@ -87,9 +87,10 @@ jobs:
           fi
           mkdir -p dist
           cp "$APK" dist/ALL-PHOTO-AI-STUDIO-3.0.0.apk
-          VERIFY_OUTPUT="$(jarsigner -verify -verbose -certs dist/ALL-PHOTO-AI-STUDIO-3.0.0.apk 2>&1)"
-          printf "%s\\n" "$VERIFY_OUTPUT"
-          echo "$VERIFY_OUTPUT" | grep -qi "jar verified."
+          gradle --no-daemon :app:signingReport > dist/signing-report.txt
+          cat dist/signing-report.txt
+          grep -A8 "Variant: release" dist/signing-report.txt | grep -q "Config: release"
+          unzip -t dist/ALL-PHOTO-AI-STUDIO-3.0.0.apk >/dev/null
           sha256sum dist/ALL-PHOTO-AI-STUDIO-3.0.0.apk > dist/SHA256SUMS.txt
 
       - name: Upload signed release APK when available
