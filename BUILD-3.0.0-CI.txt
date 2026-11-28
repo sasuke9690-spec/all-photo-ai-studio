@@ -1,0 +1,1 @@
+CI trigger commit after updating Android SDK setup. Source version 3.0.0.
