@@ -11,13 +11,15 @@ Aplikacja Android rozwijana jako lokalne studio zdjęć, multimediów i narzędz
 - Podstawowe Studio 3D: obiekty demonstracyjne OpenGL ES 2.0, obracanie dotykiem i automatyczny obrót.
 - Generatywny retusz AI przez skonfigurowany endpoint HTTPS zgodny z OpenAI Images Edits. Wymaga własnego klucza API i dostawcy; klucz jest szyfrowany przez Android Keystore.
 - Lokalny chatbot Gemma 3 1B IT w formacie MediaPipe .task. Model trzeba pobrać; działanie zależy od zgodności urządzenia i dostępnej pamięci.
+- ONNX Runtime Android 1.32: inspekcja modeli ONNX i ogólne uruchamianie modeli z pojedynczym wejściem float32. Modele językowe wymagają tokenizera i adaptera właściwego dla architektury.
+- LiteRT Interpreter 1.4.2: inspekcja oraz ogólne uruchamianie zgodnych modeli .tflite z pojedynczym wejściem/wyjściem float32. Modele kwantyzowane, wielowejściowe i dynamiczne wymagają adapterów zadaniowych.
 - Biblioteka modeli i usług AI: dodawanie odnośników oraz import plików. Rejestr formatów wyraźnie rozróżnia modele uruchamialne, importowane i wymagające konwersji.
 - Kopia zapasowa i odzyskiwanie danych aplikacji w archiwum ZIP.
 - Centrum utrzymania: sprawdzanie GitHub Releases, pobieranie APK, weryfikacja SHA-256 przed instalacją, diagnostyka oraz bezpieczne usuwanie starych plików tymczasowych. Instalację zawsze zatwierdza użytkownik w Androidzie.
 
 ## Ograniczenia — bez obietnic nieistniejących funkcji
 
-To nie jest uniwersalny silnik uruchamiający dowolny model AI. Nie wszystkie formaty i architektury można uruchomić przez samo skopiowanie pliku. GGUF wymaga np. silnika llama.cpp/JNI, ONNX — ONNX Runtime i adaptera, a modele Stable Diffusion — osobnego pipeline'u, wag i optymalizacji. W tej wersji import pliku nie oznacza obsługi wykonania.
+To nie jest uniwersalny silnik uruchamiający dowolny model AI. Nie wszystkie formaty i architektury można uruchomić przez samo skopiowanie pliku. GGUF wymaga np. silnika llama.cpp/JNI (nie jest jeszcze dołączony), ONNX — adaptera zgodnego z wejściami/wyjściami i tokenizerem, a modele Stable Diffusion — osobnego pipeline'u, wag i optymalizacji. ONNX Runtime oraz LiteRT są dołączone, ale nie oznacza to automatycznej obsługi wszystkich zadań i architektur. W tej wersji import pliku nie oznacza obsługi wykonania.
 
 Nie należy traktować podstawowego podglądu 3D jako pełnego programu do modelowania 3D ani osi czasu MP4 jako profesjonalnego, wielościeżkowego edytora. Zaawansowane funkcje, w tym pełny silnik 3D, pełny edytor wideo, eksport GIF, kolejne runtime'y i zaawansowane narzędzia generatywne, wymagają osobnych implementacji i testów.
 
@@ -39,7 +41,7 @@ Workflow buduje wyłącznie wariant **Release**, nie publikuje APK debug jako in
 - `ANDROID_KEY_ALIAS`,
 - `ANDROID_KEY_PASSWORD`.
 
-Klucz musi być zachowany na przyszłość. Nie wolno umieszczać go w publicznym repozytorium ani generować nowego klucza przy każdej kompilacji, ponieważ Android nie pozwoli wtedy zainstalować aktualizacji nad poprzednią wersją. Workflow celowo przerywa kompilację, jeśli sekrety nie są skonfigurowane.
+Klucz musi być zachowany na przyszłość. Nie wolno umieszczać go w publicznym repozytorium ani generować nowego klucza przy każdej kompilacji, ponieważ Android nie pozwoli wtedy zainstalować aktualizacji nad poprzednią wersją. Workflow oczekuje jednego sekretu GitHub Actions: `ANDROID_SIGNING_BUNDLE_BASE64`, zawierającego prywatny pakiet podpisujący. Workflow celowo przerywa publikację, jeśli sekret nie jest skonfigurowany. Przed kompilacją uruchamia testy jednostkowe.
 
 ## Kopie zapasowe
 
