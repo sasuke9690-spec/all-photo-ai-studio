@@ -36,9 +36,18 @@ object ModelRuntimeRegistry {
                 }
                 Assessment(ext, State.RUNNABLE, "ONNX Runtime Android 1.32", detail)
             }
-            "tflite", "litert" -> Assessment(
-                ext, State.IMPORT_ONLY, "LiteRT / TensorFlow Lite",
-                "Plik zapisany. Sam format nie określa zadania ani kształtów tensorów; wymagany jest zgodny adapter modelu."
+            "tflite" -> {
+                val detail = try {
+                    val info = LiteRtModelRuntime.inspect(file)
+                    "LiteRT Interpreter jest dołączony. Wejście: ${info.inputType} ${info.inputShape.contentToString()}; wyjście: ${info.outputType} ${info.outputShape.contentToString()}. Ogólny adapter wykonuje modele z jednym wejściem i wyjściem FLOAT32; modele kwantyzowane lub wielowejściowe wymagają adaptera zadania."
+                } catch (e: Exception) {
+                    "LiteRT jest dołączony, ale model nie przeszedł inspekcji: ${e.message}"
+                }
+                Assessment(ext, State.RUNNABLE, "LiteRT Interpreter 1.4.2", detail)
+            }
+            "litert" -> Assessment(
+                ext, State.IMPORT_ONLY, "LiteRT",
+                "Plik został rozpoznany, ale format .litert nie jest jeszcze obsługiwany przez ogólny adapter. Użyj kompatybilnego pliku .tflite."
             )
             "safetensors", "bin", "pt", "pth" -> Assessment(
                 ext, State.NEEDS_CONVERSION, "Konwerter właściwy dla architektury",
