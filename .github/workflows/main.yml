@@ -9,6 +9,7 @@ on:
       - feature/all-studio-expansion-1.6.0
       - feature/all-studio-expansion-1.7.0
       - feature/all-studio-expansion-1.8.0
+      - feature/all-studio-expansion-1.8.1
 
 permissions:
   contents: write
