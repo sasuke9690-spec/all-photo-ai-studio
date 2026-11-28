@@ -5,6 +5,9 @@ on:
     branches:
       - clean/all-ai-new-generation
       - feature/on-device-ai-server
+  pull_request:
+    branches:
+      - clean/all-ai-new-generation
   workflow_dispatch:
 
 permissions:
