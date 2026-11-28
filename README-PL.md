@@ -2,17 +2,17 @@
 
 Aplikacja Android rozwijana jako lokalne studio zdjęć i multimediów.
 
-## Funkcje obecne w kodzie
+## Funkcje obecne w kodzie (build 1.2.0 — zakres źródła, nie certyfikat testów na telefonie)
 - Edytor zdjęć offline: jasność, kontrast, nasycenie, filtry, obrót, odbicie, kadrowanie, tekst, cofanie i ponawianie.
 - Import zdjęć przez Android Storage Access Framework.
 - Ograniczone dekodowanie zdjęć do maksymalnie 3072 px na dłuższej krawędzi w roboczej kopii edytora, aby ograniczyć zużycie pamięci.
-- Studio MP4: wybór wielu zdjęć i renderowanie filmu H.264 z klipów zdjęciowych przez AndroidX Media3 Transformer.
+- Studio GIF: tworzenie animowanego GIF z wielu zdjęć; własny enkoder GIF89a, paleta 3-3-2, LZW, pętla bez końca i przetwarzanie klatek pojedynczo przy rozdzielczości do 480 px.\n- Studio osi czasu MP4: sekwencja zdjęć i filmów, zmiana kolejności, usuwanie klipów, opcjonalny zapętlony podkład audio; eksport H.264 przez AndroidX Media3 Transformer.\n- Podstawowe Studio 3D: podgląd i obracanie sześcianu/piramidy przez OpenGL ES 2.0, sterowanie dotykiem i automatyczny obrót.\n- Generatywny retusz AI: połączenie z konfigurowalnym endpointem HTTPS zgodnym z OpenAI Images Edits; polecenie tekstowe, wynik zapisywany w Galerii; klucz API szyfrowany przez Android Keystore. Wymaga własnego klucza i dostawcy.
 - Lokalny chatbot Gemma 3 1B IT w formacie MediaPipe .task (wymaga pobrania modelu i zgodności urządzenia).
 - Biblioteka importowanych modeli i usług AI; import nie oznacza, że każdy format można uruchomić.
 - Eksport/import kopii danych aplikacji do zewnętrznego archiwum ZIP.
 
 ## Ważne: funkcje w trakcie rozwoju
-Ta wersja nie jest jeszcze pełnym pakietem profesjonalnym. Nie zawiera jeszcze:
+Ta wersja nadal nie jest pełnym pakietem profesjonalnym. Funkcje opisane powyżej zostały dodane do kodu, ale muszą przejść build oraz testy na fizycznym telefonie. Nie zawiera jeszcze:
 - eksportu animowanych GIF,
 - zaawansowanej wielościeżkowej osi czasu i pełnego edytora wideo,
 - pełnego silnika scen 3D, modelowania i renderowania 3D,
