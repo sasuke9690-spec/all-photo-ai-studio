@@ -1,0 +1,57 @@
+package pl.allphotoaistudio
+
+import java.io.File
+
+/**
+ * Explicit model compatibility registry. Importing a file is not the same as being able
+ * to execute it. Add a concrete adapter only when its Android runtime is bundled and tested.
+ */
+object ModelRuntimeRegistry {
+    enum class State { RUNNABLE, IMPORT_ONLY, NEEDS_CONVERSION, REMOTE_SERVICE, UNSUPPORTED }
+
+    data class Assessment(
+        val format: String,
+        val state: State,
+        val runtime: String,
+        val detail: String
+    )
+
+    fun inspect(file: File): Assessment {
+        val ext = file.extension.lowercase()
+        return when (ext) {
+            "task" -> Assessment(
+                ext, State.RUNNABLE, "MediaPipe Tasks GenAI",
+                "Obsługiwane są wyłącznie zgodne pakiety .task dla konkretnego zadania. Lokalny czat ma przygotowaną integrację LLM; pozostałe modele wymagają sprawdzenia architektury."
+            )
+            "gguf" -> Assessment(
+                ext, State.IMPORT_ONLY, "llama.cpp / GGUF",
+                "Plik zapisany. Silnik llama.cpp/JNI nie jest jeszcze dołączony do tej wersji, więc model nie zostanie uruchomiony."
+            )
+            "onnx" -> Assessment(
+                ext, State.IMPORT_ONLY, "ONNX Runtime Mobile",
+                "Plik zapisany. Do uruchomienia potrzebny jest ONNX Runtime oraz adapter z wejściami i wyjściami zgodnymi z tym modelem."
+            )
+            "tflite", "litert" -> Assessment(
+                ext, State.IMPORT_ONLY, "LiteRT / TensorFlow Lite",
+                "Plik zapisany. Sam format nie określa zadania ani kształtów tensorów; wymagany jest zgodny adapter modelu."
+            )
+            "safetensors", "bin", "pt", "pth" -> Assessment(
+                ext, State.NEEDS_CONVERSION, "Konwerter właściwy dla architektury",
+                "To format wag lub checkpointu. Wymaga konwersji do formatu obsługiwanego przez wybrany silnik i sprawdzenia licencji modelu."
+            )
+            "sdf", "safetensor" -> Assessment(
+                ext, State.NEEDS_CONVERSION, "Silnik generowania obrazów",
+                "Wymagany jest zgodny pipeline generowania obrazów i przygotowanie wag."
+            )
+            else -> Assessment(
+                ext.ifBlank { "brak rozszerzenia" }, State.UNSUPPORTED, "Brak rozpoznanego runtime",
+                "Plik można zachować, ale aplikacja nie potrafi obecnie potwierdzić jego uruchamialności."
+            )
+        }
+    }
+
+    fun remote(url: String): Assessment = Assessment(
+        "HTTPS", State.REMOTE_SERVICE, "Zewnętrzne API / przeglądarka",
+        "Usługa działa poza aplikacją. Jej dostępność, opłaty i limity określa dostawca."
+    )
+}
