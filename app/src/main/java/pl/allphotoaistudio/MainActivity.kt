@@ -22,6 +22,13 @@ class MainActivity : Activity() {
     private var saturation = 1f
     private var rotation = 0f
     private var filter = 0
+    private var flipHorizontal = false
+    private var flipVertical = false
+    private var cropScale = 1f
+    private var overlayText = ""
+    private data class EditState(val brightness: Float, val contrast: Float, val saturation: Float, val rotation: Float, val filter: Int, val flipH: Boolean, val flipV: Boolean, val crop: Float, val text: String)
+    private val undoStack = ArrayDeque<EditState>()
+    private val redoStack = ArrayDeque<EditState>()
     private val pickCode = 1001
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,7 +62,13 @@ class MainActivity : Activity() {
         addButton(root, "Wybierz zdjęcie") { pickImage() }
         addButton(root, "Jasność, kontrast i nasycenie") { adjustments() }
         addButton(root, "Filtry: oryginał, czarno-biały, sepia, negatyw") { filters() }
-        addButton(root, "Obróć zdjęcie o 90°") { rotateImage() }
+        addButton(root, "Obróć zdjęcie o 90°") { remember(); rotateImage() }
+        addButton(root, "Odbij poziomo") { remember(); flipHorizontal = !flipHorizontal; render() }
+        addButton(root, "Odbij pionowo") { remember(); flipVertical = !flipVertical; render() }
+        addButton(root, "Kadruj zdjęcie") { cropDialog() }
+        addButton(root, "Dodaj tekst na zdjęciu") { textDialog() }
+        addButton(root, "Cofnij ostatnią zmianę") { undo() }
+        addButton(root, "Ponów zmianę") { redo() }
         addButton(root, "Cofnij wszystkie zmiany") { resetImage() }
         addButton(root, "Zapisz w Galerii") { saveImage() }
         addButton(root, "Udostępnij zdjęcie") { shareImage() }
@@ -101,10 +114,26 @@ class MainActivity : Activity() {
 
     private fun resetSettings() {
         brightness = 0f; contrast = 1f; saturation = 1f; rotation = 0f; filter = 0
+        flipHorizontal = false; flipVertical = false; cropScale = 1f; overlayText = ""
+        undoStack.clear(); redoStack.clear()
     }
+
+    private fun state() = EditState(brightness, contrast, saturation, rotation, filter, flipHorizontal, flipVertical, cropScale, overlayText)
+    private fun remember() { undoStack.addLast(state()); if (undoStack.size > 30) undoStack.removeFirst(); redoStack.clear() }
+    private fun applyState(s: EditState) {
+        brightness=s.brightness; contrast=s.contrast; saturation=s.saturation; rotation=s.rotation; filter=s.filter
+        flipHorizontal=s.flipH; flipVertical=s.flipV; cropScale=s.crop; overlayText=s.text; render()
+    }
+    private fun undo() { if (undoStack.isEmpty()) return toast("Brak zmian do cofnięcia"); redoStack.addLast(state()); applyState(undoStack.removeLast()) }
+    private fun redo() { if (redoStack.isEmpty()) return toast("Brak zmian do ponowienia"); undoStack.addLast(state()); applyState(redoStack.removeLast()) }
 
     private fun render() {
         val source = original ?: return
+        val cropW = (source.width * cropScale).toInt().coerceAtLeast(1)
+        val cropH = (source.height * cropScale).toInt().coerceAtLeast(1)
+        val left = (source.width - cropW) / 2
+        val top = (source.height - cropH) / 2
+        val cropped = Bitmap.createBitmap(source, left, top, cropW, cropH)
         val matrix = ColorMatrix()
         matrix.setSaturation(if (filter == 1) 0f else saturation)
         val adjust = ColorMatrix(floatArrayOf(
@@ -120,14 +149,24 @@ class MainActivity : Activity() {
             -1f,0f,0f,0f,255f, 0f,-1f,0f,0f,255f,
             0f,0f,-1f,0f,255f, 0f,0f,0f,1f,0f
         )))
-        val filtered = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
-        Canvas(filtered).drawBitmap(source, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val filtered = Bitmap.createBitmap(cropped.width, cropped.height, Bitmap.Config.ARGB_8888)
+        Canvas(filtered).drawBitmap(cropped, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             colorFilter = ColorMatrixColorFilter(matrix)
         })
-        val result = if (rotation != 0f) {
-            Bitmap.createBitmap(filtered, 0, 0, filtered.width, filtered.height,
-                Matrix().apply { postRotate(rotation) }, true).also { filtered.recycle() }
+        if (cropped !== source && !cropped.isRecycled) cropped.recycle()
+        val transform = Matrix().apply {
+            postScale(if (flipHorizontal) -1f else 1f, if (flipVertical) -1f else 1f)
+            postRotate(rotation)
+        }
+        val transformed = if (rotation != 0f || flipHorizontal || flipVertical) {
+            Bitmap.createBitmap(filtered, 0, 0, filtered.width, filtered.height, transform, true).also { filtered.recycle() }
         } else filtered
+        val result = if (overlayText.isNotBlank()) transformed.copy(Bitmap.Config.ARGB_8888, true) else transformed
+        if (overlayText.isNotBlank()) {
+            Canvas(result).drawText(overlayText, result.width * 0.06f, result.height * 0.90f,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = (result.width * 0.055f).coerceIn(18f, 100f); typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); setShadowLayer(4f, 2f, 2f, Color.BLACK) })
+            if (result !== transformed) transformed.recycle()
+        }
         edited?.takeIf { it !== source && !it.isRecycled }?.recycle()
         edited = result
         preview.setImageBitmap(result)
@@ -166,6 +205,19 @@ class MainActivity : Activity() {
     private fun rotateImage() {
         if (original == null) return toast("Najpierw wybierz zdjęcie")
         rotation = (rotation + 90f) % 360f; render()
+    }
+
+    private fun cropDialog() {
+        if (original == null) return toast("Najpierw wybierz zdjęcie")
+        val bar = SeekBar(this).apply { max = 50; progress = ((1f - cropScale) * 100f).toInt().coerceIn(0, 50) }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 16, 24, 0); addView(TextView(this@MainActivity).apply { text = "Przytnij symetrycznie: od 0% do 50% z każdej krawędzi"; setTextColor(Color.BLACK) }); addView(bar) }
+        AlertDialog.Builder(this).setTitle("Kadrowanie") .setView(box).setPositiveButton("Zastosuj") { _, _ -> remember(); cropScale = 1f - bar.progress / 100f; render() }.setNegativeButton("Anuluj", null).show()
+    }
+
+    private fun textDialog() {
+        if (original == null) return toast("Najpierw wybierz zdjęcie")
+        val field = EditText(this).apply { setText(overlayText); hint = "Wpisz tekst do umieszczenia na zdjęciu" }
+        AlertDialog.Builder(this).setTitle("Tekst na zdjęciu").setView(field).setPositiveButton("Zastosuj") { _, _ -> remember(); overlayText = field.text.toString(); render() }.setNeutralButton("Usuń tekst") { _, _ -> remember(); overlayText = ""; render() }.setNegativeButton("Anuluj", null).show()
     }
 
     private fun resetImage() {
