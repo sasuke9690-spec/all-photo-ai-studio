@@ -119,6 +119,8 @@ class BackupActivity : Activity() {
                     addDirectory(zip, filesDir, "files", setOf("cache", "code_cache", "recovery"))
                     val prefsDir = File(applicationInfo.dataDir, "shared_prefs")
                     if (prefsDir.isDirectory) addDirectory(zip, prefsDir, "shared_prefs", emptySet())
+                    val databasesDir = File(applicationInfo.dataDir, "databases")
+                    if (databasesDir.isDirectory) addDirectory(zip, databasesDir, "databases", emptySet())
                 }
             } ?: error("Nie można zapisać wybranego pliku")
             status.text = "Kopia zapasowa została zapisana. Przechowuj ją poza aplikacją."
@@ -168,7 +170,7 @@ class BackupActivity : Activity() {
                                 "To nie jest obsługiwana kopia ALL PHOTO AI STUDIO"
                             }
                             validManifest = true
-                        } else if (entry.name.startsWith("files/") || entry.name.startsWith("shared_prefs/")) {
+                        } else if (entry.name.startsWith("files/") || entry.name.startsWith("shared_prefs/") || entry.name.startsWith("databases/")) {
                             val out = File(staging, entry.name).canonicalFile
                             require(out.path.startsWith(staging.canonicalPath + File.separator)) { "Niebezpieczna ścieżka" }
                             if (entry.isDirectory) out.mkdirs() else {
@@ -198,6 +200,8 @@ class BackupActivity : Activity() {
                 addDirectory(zip, filesDir, "files", setOf("cache", "code_cache", "recovery"))
                 val prefsDir = File(applicationInfo.dataDir, "shared_prefs")
                 if (prefsDir.isDirectory) addDirectory(zip, prefsDir, "shared_prefs", emptySet())
+                val databasesDir = File(applicationInfo.dataDir, "databases")
+                if (databasesDir.isDirectory) addDirectory(zip, databasesDir, "databases", emptySet())
             }
 
             // Replace old app files instead of merging stale files into the restored state.
@@ -209,6 +213,12 @@ class BackupActivity : Activity() {
             if (restoredPrefs.isDirectory) {
                 prefsTarget.deleteRecursively()
                 copyTree(restoredPrefs, prefsTarget)
+            }
+            val restoredDatabases = File(staging, "databases")
+            if (restoredDatabases.isDirectory) {
+                val databasesTarget = File(applicationInfo.dataDir, "databases")
+                databasesTarget.deleteRecursively()
+                copyTree(restoredDatabases, databasesTarget)
             }
             staging.deleteRecursively()
             status.text = "Przywracanie zakończone. Zamknij i uruchom ponownie aplikację."
