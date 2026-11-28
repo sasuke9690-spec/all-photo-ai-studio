@@ -186,6 +186,7 @@ class LocalChatActivity : Activity() {
                     }
                 }
                 status.text = "Model pobrany. Uruchamiam lokalny silnik AI…"
+                loading = false
                 loadModel()
             } catch (e: CancellationException) {
                 status.text = "Pobieranie przerwane. Możesz wznowić je przyciskiem."
