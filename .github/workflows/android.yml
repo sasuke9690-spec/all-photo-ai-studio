@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - clean/all-ai-new-generation
+      - feature/on-device-ai-server
   workflow_dispatch:
 
 permissions:
