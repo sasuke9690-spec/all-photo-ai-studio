@@ -1,0 +1,34 @@
+name: Android 3.0.0 compile check
+
+on:
+  push:
+    branches:
+      - feature/3.0.0-rebuild
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compile app and run unit tests
+        run: |
+          gradle --no-daemon :app:assembleDebug
+          gradle --no-daemon :app:testDebugUnitTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ALL-PHOTO-AI-STUDIO-3.0.0-DEBUG-TEST
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
