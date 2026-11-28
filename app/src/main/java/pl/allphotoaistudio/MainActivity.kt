@@ -84,6 +84,7 @@ class MainActivity : Activity() {
         addButton(root, "Darmowe generatory zdjęć AI") { imageAiHub() }
         addButton(root, "Lokalne AI: wycinanie osoby, ubrań i tła") { startActivity(Intent(this, LocalImageToolsActivity::class.java)) }
         addButton(root, "Generatywny retusz AI / usuwanie obiektów (API)") { startActivity(Intent(this, AiRetouchActivity::class.java)) }
+        addButton(root, "ALL — studio tekstowe, fikcja 18+ i lokalny autor AI") { startActivity(Intent(this, TextStudioActivity::class.java)) }
         addButton(root, "Funkcje AI") { aiInfo() }
         root.addView(TextView(this).apply {
             text = "Edycja podstawowa działa offline. Oryginał pozostaje bez zmian. Funkcje generatywnej AI wymagają bezpiecznego połączenia z usługą AI."
