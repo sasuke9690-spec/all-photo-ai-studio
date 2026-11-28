@@ -53,7 +53,7 @@ object LocalAiRuntime {
                         maxOutputToken = 1024
                     )
                 )
-                val api = LocalAiHttpServer { prompt -> synchronized(this) { chat.sendMessage(prompt).text } }
+                val api = LocalAiHttpServer { prompt -> synchronized(this) { chat.sendMessage(prompt).toString() } }
                 api.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
                 engine = loaded
                 conversation = chat
