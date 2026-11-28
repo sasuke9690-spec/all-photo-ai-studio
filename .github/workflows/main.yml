@@ -98,12 +98,14 @@ jobs:
       - name: Zbuduj podpisany APK Release
         run: gradle --no-daemon :app:clean :app:assembleRelease --stacktrace
 
-      - name: Zweryfikuj APK i podpis
+      - name: Zweryfikuj APK, podpis i metadane wersji
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          BADGING="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")"
+          echo "$BADGING" | grep -F "package: name='pl.allphotoaistudio' versionCode='11' versionName='1.8.2'"
           cp "$APK" ALL-PHOTO-AI-STUDIO.apk
           sha256sum ALL-PHOTO-AI-STUDIO.apk > ALL-PHOTO-AI-STUDIO-SHA256.txt
           ls -lh ALL-PHOTO-AI-STUDIO.apk ALL-PHOTO-AI-STUDIO-SHA256.txt
@@ -122,8 +124,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v1.8.1-build-${GITHUB_RUN_NUMBER}"
+          VERSION="$(sed -n "s/^[[:space:]]*versionName[[:space:]]*\x27\([^\x27]*\)\x27.*/\1/p" app/build.gradle | head -n1)"
+          test -n "$VERSION"
+          TAG="v${VERSION}-build-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" ALL-PHOTO-AI-STUDIO.apk ALL-PHOTO-AI-STUDIO-SHA256.txt \
-            --title "ALL PHOTO AI STUDIO 1.8.1 - Release APK" \
-            --notes "Dodano integrację lokalnego silnika generowania obrazów MediaPipe Image Generator oraz ekran importu katalogu modeli Stable Diffusion 1.5 przekonwertowanych do formatu MediaPipe. Zachowano dotychczasowe moduły i testy zgodności. Commit: ${GITHUB_SHA}. APK podpisany stałym kluczem projektu; suma SHA-256 w pliku obok." \
+            --title "ALL PHOTO AI STUDIO ${VERSION} - Release APK" \
+            --notes "Wydanie ${VERSION}. Kompilacja Android, testy jednostkowe, metadane pakietu i podpis APK zweryfikowane w GitHub Actions. Commit: ${GITHUB_SHA}. Suma SHA-256 w załączonym pliku." \
             --target "${GITHUB_SHA}"
