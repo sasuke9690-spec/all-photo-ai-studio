@@ -78,7 +78,6 @@ class RemoteChatActivity : Activity() {
                     toast("Konfiguracja zapisana.")
                 } catch (_: Exception) { toast("Nie udało się bezpiecznie zapisać klucza.") }
             }
-            .setNeutralButton("OpenRouter — darmowe modele") { _, _ -> endpoint = "https://openrouter.ai/api/v1"; model = "openrouter/free"; url.setText(endpoint); modelField.setText(model) }
             .setNegativeButton("Anuluj", null).show()
     }
 
