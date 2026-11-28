@@ -35,7 +35,7 @@ object ModelRuntimeRegistry {
                 try {
                     val info = OnnxModelRuntime.inspect(file)
                     val compatible = info.inputs.size == 1 && info.outputs.size == 1 &&
-                        info.inputs.single().contains("FLOAT") && info.outputs.single().contains("FLOAT")
+                        info.inputs.single().contains(": FLOAT ") && info.outputs.single().contains(": FLOAT ")
                     Assessment(
                         ext, if (compatible) State.RUNNABLE else State.IMPORT_ONLY,
                         "ONNX Runtime Android 1.32",
