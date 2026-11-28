@@ -174,7 +174,7 @@ class LocalImageGenerationActivity : Activity() {
             if (child.isDirectory) {
                 copyDirectory(child, File(target, name), counter)
             } else if (child.isFile) {
-                if (++counter.files > 128) error("Model zawiera zbyt wiele plików (limit bezpieczeństwa: 128).")
+                if (++counter.files > 4096) error("Model zawiera zbyt wiele plików (limit bezpieczeństwa: 4096).")
                 val out = File(target, name)
                 contentResolver.openInputStream(child.uri)?.use { input ->
                     FileOutputStream(out).use { output ->
