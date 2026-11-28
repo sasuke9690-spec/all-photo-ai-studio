@@ -40,15 +40,11 @@ object LocalAiRuntime {
                 val model = modelFile(context)
                 if (!isReady(context)) downloadModel(model, progress)
                 progress("Ładowanie modelu na urządzeniu…")
-                var loaded: Engine? = null
-                try {
-                    loaded = Engine(EngineConfig(modelPath = model.absolutePath, backend = Backend.GPU(), cacheDir = context.cacheDir.absolutePath))
-                    loaded.initialize()
+                val loaded: Engine = try {
+                    Engine(EngineConfig(modelPath = model.absolutePath, backend = Backend.GPU(), cacheDir = context.cacheDir.absolutePath)).also { it.initialize() }
                 } catch (_: Throwable) {
-                    try { loaded?.close() } catch (_: Throwable) {}
                     progress("GPU niedostępne dla tego modelu. Próba uruchomienia na CPU…")
-                    loaded = Engine(EngineConfig(modelPath = model.absolutePath, backend = Backend.CPU(), cacheDir = context.cacheDir.absolutePath))
-                    loaded.initialize()
+                    Engine(EngineConfig(modelPath = model.absolutePath, backend = Backend.CPU(), cacheDir = context.cacheDir.absolutePath)).also { it.initialize() }
                 }
                 val chat = loaded.createConversation(
                     ConversationConfig(
