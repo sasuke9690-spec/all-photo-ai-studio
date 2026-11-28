@@ -195,7 +195,7 @@ class LocalChatActivity : Activity() {
                 status.text = "Błąd pobierania: ${e.message ?: "nieznany błąd"}. Jeśli plik częściowy pozostał, następna próba wznowi pobieranie."
                 downloadButton.isEnabled = true
             } finally {
-                loading = false
+                if (downloadButton.isEnabled || engine != null) loading = false
             }
         }
     }
