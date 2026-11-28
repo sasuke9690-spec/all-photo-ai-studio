@@ -1,7 +1,8 @@
-Gradle
+
 plugins {
     id 'com.android.application' version '8.7.3'
     id 'org.jetbrains.kotlin.android' version '2.0.21'
+}
 
 android {
     namespace 'pl.allphotoaistudio'
@@ -14,4 +15,6 @@ android {
         versionCode 1
         versionName '0.1.0'
     }
+}
+
 }
