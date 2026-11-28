@@ -12,6 +12,7 @@ import kotlinx.coroutines.*
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
 
 /**
@@ -148,7 +149,7 @@ class LocalChatActivity : Activity() {
                         val total = body.contentLength().let { if (it > 0L) it + offset else -1L }
                         var lastPercent = -1
                         body.byteStream().use { source ->
-                            part.outputStream().buffered().use { target ->
+                            FileOutputStream(part, append).buffered().use { target ->
                                 val buffer = ByteArray(128 * 1024)
                                 var downloaded = offset
                                 while (true) {
