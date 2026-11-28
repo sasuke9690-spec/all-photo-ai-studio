@@ -56,7 +56,7 @@ class LocalAiChatActivity : Activity() {
                 textSize = 15f
                 setTextColor(Color.WHITE)
                 setPadding(12, 12, 12, 12)
-                textIsSelectable = true
+                setTextIsSelectable(true)
             }
             addView(transcript)
         }
