@@ -25,6 +25,7 @@
         <activity android:name=".RemoteChatActivity" android:exported="false" />
         <activity android:name=".MediaStudioActivity" android:exported="false" />
         <activity android:name=".AiRetouchActivity" android:exported="false" />
+        <activity android:name=".LocalImageToolsActivity" android:exported="false" />
         <activity android:name=".GifStudioActivity" android:exported="false" />
         <activity android:name=".Scene3DActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:configChanges="orientation|screenSize" android:exported="true">

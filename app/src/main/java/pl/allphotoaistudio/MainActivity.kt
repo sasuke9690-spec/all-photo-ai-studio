@@ -82,7 +82,8 @@ class MainActivity : Activity() {
         addButton(root, "Inteligentne aktualizacje, diagnostyka i naprawa") { startActivity(Intent(this, SmartMaintenanceActivity::class.java)) }
         addButton(root, "Centrum chatbotów AI") { chatbotHub() }
         addButton(root, "Darmowe generatory zdjęć AI") { imageAiHub() }
-        addButton(root, "Generatywny retusz AI / usuwanie obiektów") { startActivity(Intent(this, AiRetouchActivity::class.java)) }
+        addButton(root, "Lokalne AI: wycinanie osoby, ubrań i tła") { startActivity(Intent(this, LocalImageToolsActivity::class.java)) }
+        addButton(root, "Generatywny retusz AI / usuwanie obiektów (API)") { startActivity(Intent(this, AiRetouchActivity::class.java)) }
         addButton(root, "Funkcje AI") { aiInfo() }
         root.addView(TextView(this).apply {
             text = "Edycja podstawowa działa offline. Oryginał pozostaje bez zmian. Funkcje generatywnej AI wymagają bezpiecznego połączenia z usługą AI."
@@ -373,7 +374,7 @@ class MainActivity : Activity() {
 
     private fun aiInfo() {
         AlertDialog.Builder(this).setTitle("Moduł AI")
-            .setMessage("Generowanie obrazu, inteligentny retusz, usuwanie obiektów i zmiana tła wymagają połączenia z dostawcą modeli AI przez bezpieczny serwer. Klucza API nie wolno umieszczać w aplikacji ani publicznym repozytorium. Obecna wersja zawiera działające narzędzia edycji offline; moduł generatywny wymaga konfiguracji usługi.")
+            .setMessage("Moduł lokalny wykonuje segmentację osoby, ubrań, włosów, skóry i tła na urządzeniu. Nie generuje jeszcze nowych ubrań ani realistycznych scen. Do generatywnej edycji (img2img/inpainting) potrzebny jest osobny silnik dyfuzji i zgodny model. Zewnętrzny retusz nadal wymaga własnego API.")
             .setPositiveButton("OK", null).show()
     }
 
