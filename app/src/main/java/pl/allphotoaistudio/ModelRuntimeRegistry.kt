@@ -3,8 +3,8 @@ package pl.allphotoaistudio
 import java.io.File
 
 /**
- * Explicit model compatibility registry. Importing a file is not the same as being able
- * to execute it. Add a concrete adapter only when its Android runtime is bundled and tested.
+ * Compatibility registry. A file is RUNNABLE only when its graph can be handled by
+ * the bundled generic adapter. Task-specific preprocessing still requires a task adapter.
  */
 object ModelRuntimeRegistry {
     enum class State { RUNNABLE, IMPORT_ONLY, NEEDS_CONVERSION, REMOTE_SERVICE, UNSUPPORTED }
@@ -18,54 +18,74 @@ object ModelRuntimeRegistry {
 
     fun inspect(file: File): Assessment {
         val ext = file.extension.lowercase()
+        if (!file.isFile || file.length() <= 0L) {
+            return Assessment(ext.ifBlank { "brak rozszerzenia" }, State.UNSUPPORTED,
+                "Brak", "Plik nie istnieje albo jest pusty.")
+        }
         return when (ext) {
             "task" -> Assessment(
                 ext, State.IMPORT_ONLY, "MediaPipe Tasks GenAI",
-                "Obsługiwane są wyłącznie zgodne pakiety .task dla konkretnego zadania. Lokalny czat ma przygotowaną integrację LLM; pozostałe modele wymagają sprawdzenia architektury."
+                "Pakiet .task musi pasować do konkretnego zadania i wersji MediaPipe. Sam import nie potwierdza zgodności."
             )
             "gguf" -> Assessment(
                 ext, State.IMPORT_ONLY, "llama.cpp / GGUF",
-                "Plik zapisany. Silnik llama.cpp/JNI nie jest jeszcze dołączony do tej wersji, więc model nie zostanie uruchomiony."
+                "GGUF można przechować, ale w tej wersji nie ma dołączonego natywnego silnika llama.cpp/JNI."
             )
             "onnx" -> {
-                val detail = try {
+                try {
                     val info = OnnxModelRuntime.inspect(file)
-                    "ONNX Runtime Android jest dołączony. Wejścia: ${info.inputs.joinToString()}. Wyjścia: ${info.outputs.joinToString()}. Ogólny adapter wykonuje modele z jednym wejściem float32; inne typy wymagają adaptera zadania."
+                    val compatible = info.inputs.size == 1 && info.outputs.size == 1 &&
+                        info.inputs.single().contains("FLOAT") && info.outputs.single().contains("FLOAT")
+                    Assessment(
+                        ext, if (compatible) State.RUNNABLE else State.IMPORT_ONLY,
+                        "ONNX Runtime Android 1.32",
+                        "Wejścia: ${info.inputs.joinToString()}. Wyjścia: ${info.outputs.joinToString()}. " +
+                            if (compatible) "Graf przeszedł podstawową kontrolę dla adaptera pojedynczego tensora FLOAT32; wymagane jest jeszcze właściwe przygotowanie danych dla zadania."
+                            else "Nie pasuje do ogólnego adaptera pojedynczego wejścia/wyjścia FLOAT32."
+                    )
                 } catch (e: Exception) {
-                    "ONNX Runtime jest dołączony, ale model nie przeszedł inspekcji: ${e.message}"
+                    Assessment(ext, State.IMPORT_ONLY, "ONNX Runtime Android 1.32",
+                        "Inspekcja nie powiodła się; plik nie jest oznaczany jako uruchamialny. ${e.message}")
                 }
-                Assessment(ext, State.RUNNABLE, "ONNX Runtime Android 1.32", detail)
             }
             "tflite" -> {
-                val detail = try {
+                try {
                     val info = LiteRtModelRuntime.inspect(file)
-                    "LiteRT Interpreter jest dołączony. Wejście: ${info.inputType} ${info.inputShape.contentToString()}; wyjście: ${info.outputType} ${info.outputShape.contentToString()}. Ogólny adapter wykonuje modele z jednym wejściem i wyjściem FLOAT32; modele kwantyzowane lub wielowejściowe wymagają adaptera zadania."
+                    val compatible = info.inputType == "FLOAT32" && info.outputType == "FLOAT32" &&
+                        info.inputShape.all { it > 0 } && info.outputShape.all { it > 0 }
+                    Assessment(
+                        ext, if (compatible) State.RUNNABLE else State.IMPORT_ONLY,
+                        "LiteRT Interpreter 1.4.2",
+                        "Wejście: ${info.inputType} ${info.inputShape.contentToString()}; wyjście: ${info.outputType} ${info.outputShape.contentToString()}. " +
+                            if (compatible) "Model przeszedł podstawową kontrolę adaptera FLOAT32; potrzebne jest jeszcze właściwe przygotowanie danych dla zadania."
+                            else "Model nie pasuje do ogólnego adaptera FLOAT32 o stałych wymiarach."
+                    )
                 } catch (e: Exception) {
-                    "LiteRT jest dołączony, ale model nie przeszedł inspekcji: ${e.message}"
+                    Assessment(ext, State.IMPORT_ONLY, "LiteRT Interpreter 1.4.2",
+                        "Inspekcja nie powiodła się; plik nie jest oznaczany jako uruchamialny. ${e.message}")
                 }
-                Assessment(ext, State.RUNNABLE, "LiteRT Interpreter 1.4.2", detail)
             }
             "litert" -> Assessment(
                 ext, State.IMPORT_ONLY, "LiteRT",
-                "Plik został rozpoznany, ale format .litert nie jest jeszcze obsługiwany przez ogólny adapter. Użyj kompatybilnego pliku .tflite."
+                "Rozszerzenie .litert nie jest obsługiwane przez obecny ogólny adapter. Użyj kompatybilnego .tflite."
             )
             "safetensors", "bin", "pt", "pth" -> Assessment(
                 ext, State.NEEDS_CONVERSION, "Konwerter właściwy dla architektury",
-                "To format wag lub checkpointu. Wymaga konwersji do formatu obsługiwanego przez wybrany silnik i sprawdzenia licencji modelu."
+                "To format wag/checkpointu. Wymaga konwersji do formatu obsługiwanego przez wybrany silnik i sprawdzenia licencji modelu."
             )
             "sdf", "safetensor" -> Assessment(
                 ext, State.NEEDS_CONVERSION, "Silnik generowania obrazów",
                 "Wymagany jest zgodny pipeline generowania obrazów i przygotowanie wag."
             )
             else -> Assessment(
-                ext.ifBlank { "brak rozszerzenia" }, State.UNSUPPORTED, "Brak rozpoznanego runtime",
-                "Plik można zachować, ale aplikacja nie potrafi obecnie potwierdzić jego uruchamialności."
+                ext, State.UNSUPPORTED, "Brak rozpoznanego runtime",
+                "Plik można zachować, ale aplikacja nie potrafi potwierdzić jego uruchamialności."
             )
         }
     }
 
     fun remote(url: String): Assessment = Assessment(
         "HTTPS", State.REMOTE_SERVICE, "Zewnętrzne API / przeglądarka",
-        "Usługa działa poza aplikacją. Jej dostępność, opłaty i limity określa dostawca."
+        "Usługa działa poza aplikacją. Jej dostępność, opłaty, prywatność i limity określa dostawca."
     )
 }
