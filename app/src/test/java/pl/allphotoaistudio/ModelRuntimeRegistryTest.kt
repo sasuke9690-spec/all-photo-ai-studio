@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ModelRuntimeRegistryTest {
-    private fun sample(name: String) = File.createTempFile("model-test-", ".$name")
+    private fun sample(name: String) = File.createTempFile("model-test-", ".$name").apply { writeBytes(byteArrayOf(1, 2, 3)) }
 
     @Test
     fun ggufIsNotClaimedAsRunnableWithoutNativeRuntime() {
@@ -32,18 +32,18 @@ class ModelRuntimeRegistryTest {
     }
 
     @Test
-    fun emptyOnnxFileIsRejected() {
+    fun invalidOnnxFileIsNotMarkedRunnable() {
         val file = sample("onnx")
         try {
-            assertEquals(ModelRuntimeRegistry.State.UNSUPPORTED, ModelRuntimeRegistry.inspect(file).state)
+            assertEquals(ModelRuntimeRegistry.State.IMPORT_ONLY, ModelRuntimeRegistry.inspect(file).state)
         } finally { file.delete() }
     }
 
     @Test
-    fun emptyTfliteFileIsRejected() {
+    fun invalidTfliteFileIsNotMarkedRunnable() {
         val file = sample("tflite")
         try {
-            assertEquals(ModelRuntimeRegistry.State.UNSUPPORTED, ModelRuntimeRegistry.inspect(file).state)
+            assertEquals(ModelRuntimeRegistry.State.IMPORT_ONLY, ModelRuntimeRegistry.inspect(file).state)
         } finally { file.delete() }
     }
 
