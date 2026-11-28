@@ -72,6 +72,8 @@ class MainActivity : Activity() {
         addButton(root, "Cofnij wszystkie zmiany") { resetImage() }
         addButton(root, "Zapisz w Galerii") { saveImage() }
         addButton(root, "Udostępnij zdjęcie") { shareImage() }
+        addButton(root, "Centrum chatbotów AI") { chatbotHub() }
+        addButton(root, "Darmowe generatory zdjęć AI") { imageAiHub() }
         addButton(root, "Funkcje AI") { aiInfo() }
         root.addView(TextView(this).apply {
             text = "Edycja podstawowa działa offline. Oryginał pozostaje bez zmian. Funkcje generatywnej AI wymagają bezpiecznego połączenia z usługą AI."
@@ -258,6 +260,72 @@ class MainActivity : Activity() {
             }
             startActivity(Intent.createChooser(send, "Udostępnij zdjęcie"))
         } catch (e: Exception) { toast("Błąd udostępniania: ${e.message}") }
+    }
+
+
+    private fun openAiService(label: String, url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+        } catch (_: Exception) {
+            toast("Nie można otworzyć: $label")
+        }
+    }
+
+    private fun showAiDirectory(title: String, names: Array<String>, urls: Array<String>) {
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setItems(names) { _, which -> openAiService(names[which], urls[which]) }
+            .setNegativeButton("Zamknij", null)
+            .show()
+    }
+
+    private fun chatbotHub() {
+        val names = arrayOf(
+            "ChatGPT",
+            "Google Gemini",
+            "DeepSeek",
+            "Microsoft Copilot",
+            "HuggingChat",
+            "Perplexity",
+            "Mistral Le Chat"
+        )
+        val urls = arrayOf(
+            "https://chatgpt.com/",
+            "https://gemini.google.com/",
+            "https://chat.deepseek.com/",
+            "https://copilot.microsoft.com/",
+            "https://huggingface.co/chat/",
+            "https://www.perplexity.ai/",
+            "https://chat.mistral.ai/"
+        )
+        showAiDirectory("Chatboty AI — wybierz usługę", names, urls)
+    }
+
+    private fun imageAiHub() {
+        val names = arrayOf(
+            "Microsoft Bing Image Creator",
+            "Google Gemini — obrazy",
+            "Raphael AI",
+            "Ideogram",
+            "Leonardo AI",
+            "ZSky AI"
+        )
+        val urls = arrayOf(
+            "https://www.bing.com/images/create",
+            "https://gemini.google.com/",
+            "https://raphael.app/",
+            "https://ideogram.ai/",
+            "https://leonardo.ai/",
+            "https://zsky.ai/"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Generatory obrazów AI")
+            .setMessage("Otwierane usługi mają własne zasady, konta i ewentualne limity darmowego użycia. Aplikacja nie pobiera opłat i nie nakłada własnego limitu edycji zdjęć.")
+            .setPositiveButton("Pokaż generatory") { _, _ ->
+                showAiDirectory("Generatory obrazów AI", names, urls)
+            }
+            .setNegativeButton("Zamknij", null)
+            .show()
     }
 
     private fun aiInfo() {
