@@ -36,28 +36,68 @@ jobs:
           gradle --no-daemon :app:assembleDebug
           gradle --no-daemon :app:testDebugUnitTest
 
-      - name: Odtwórz prywatny pakiet podpisujący z GitHub Secret
+      - name: Odtwórz i bezpiecznie sprawdź pakiet podpisujący
         env:
           ANDROID_SIGNING_BUNDLE_BASE64: ${{ secrets.ANDROID_SIGNING_BUNDLE_BASE64 }}
+        shell: bash
         run: |
-          if [ -z "$ANDROID_SIGNING_BUNDLE_BASE64" ]; then
-            echo "::error::Dodaj Actions Secret ANDROID_SIGNING_BUNDLE_BASE64 z prywatnego pakietu podpisującego."
+          set -euo pipefail
+
+          if [ -z "${ANDROID_SIGNING_BUNDLE_BASE64:-}" ]; then
+            echo "::error::Brak Actions Secret ANDROID_SIGNING_BUNDLE_BASE64."
             exit 1
           fi
-          echo "$ANDROID_SIGNING_BUNDLE_BASE64" | base64 --decode > "$RUNNER_TEMP/signing-bundle.zip"
+
+          printf '%s' "$ANDROID_SIGNING_BUNDLE_BASE64" | base64 --decode > "$RUNNER_TEMP/signing-bundle.zip"
           mkdir -p "$RUNNER_TEMP/signing"
           unzip -q "$RUNNER_TEMP/signing-bundle.zip" -d "$RUNNER_TEMP/signing"
-          test -s "$RUNNER_TEMP/signing/all-photo-release.jks"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/signing/all-photo-release.jks" >> "$GITHUB_ENV"
-          echo "ANDROID_KEYSTORE_PASSWORD=$(cat "$RUNNER_TEMP/signing/store-password.txt")" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_PASSWORD=$(cat "$RUNNER_TEMP/signing/key-password.txt")" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_ALIAS=$(cat "$RUNNER_TEMP/signing/key-alias.txt")" >> "$GITHUB_ENV"
+
+          KEYSTORE="$RUNNER_TEMP/signing/all-photo-release.jks"
+          STORE_PASS="$(tr -d '\r\n' < "$RUNNER_TEMP/signing/store-password.txt")"
+          KEY_PASS="$(tr -d '\r\n' < "$RUNNER_TEMP/signing/key-password.txt")"
+          KEY_ALIAS="$(tr -d '\r\n' < "$RUNNER_TEMP/signing/key-alias.txt")"
+
+          test -s "$KEYSTORE"
+          test -n "$STORE_PASS"
+          test -n "$KEY_PASS"
+          test -n "$KEY_ALIAS"
+
+          # Mask credentials before any later action can print its environment.
+          echo "::add-mask::$STORE_PASS"
+          echo "::add-mask::$KEY_PASS"
+          echo "::add-mask::$KEY_ALIAS"
+
+          # Verify both the keystore password and the private-key password now,
+          # so a malformed bundle fails here with a clear, non-secret message.
+          if ! keytool -importkeystore \
+            -srckeystore "$KEYSTORE" \
+            -srcstoretype JKS \
+            -srcstorepass "$STORE_PASS" \
+            -srcalias "$KEY_ALIAS" \
+            -srckeypass "$KEY_PASS" \
+            -destkeystore "$RUNNER_TEMP/signing-check.p12" \
+            -deststoretype PKCS12 \
+            -deststorepass "$STORE_PASS" \
+            -destkeypass "$STORE_PASS" \
+            -noprompt >/dev/null 2>"$RUNNER_TEMP/signing-check.err"; then
+            echo "::error::Pakiet podpisujący jest nieprawidłowy: hasło magazynu, alias lub hasło klucza prywatnego nie pasuje. Zaktualizuj secret ANDROID_SIGNING_BUNDLE_BASE64 poprawnym kompletnym pakietem."
+            exit 1
+          fi
+
+          rm -f "$RUNNER_TEMP/signing-check.p12" "$RUNNER_TEMP/signing-check.err"
+          {
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE"
+            echo "ANDROID_KEYSTORE_PASSWORD=$STORE_PASS"
+            echo "ANDROID_KEY_PASSWORD=$KEY_PASS"
+            echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+          } >> "$GITHUB_ENV"
 
       - name: Zbuduj podpisany APK Release
-        run: gradle --no-daemon :app:clean :app:assembleRelease
+        run: gradle --no-daemon :app:clean :app:assembleRelease --stacktrace
 
       - name: Zweryfikuj APK i podpis
         run: |
+          set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
