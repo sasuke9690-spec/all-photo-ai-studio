@@ -1,6 +1,7 @@
 package pl.allphotoaistudio
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
@@ -199,6 +200,18 @@ class LocalImageGenerationActivity : Activity() {
      * before extracting any model data. The APK never redistributes the weights.
      */
     private fun downloadVerifiedModel() {
+        AlertDialog.Builder(this)
+            .setTitle("Licencja modelu Stable Diffusion 1.5")
+            .setMessage("Pobierany model społecznościowy jest udostępniany na licencji CreativeML OpenRAIL-M. Przed pobraniem zapoznaj się z jej warunkami i ograniczeniami zastosowań. Model nie jest częścią APK; jest pobierany bezpośrednio z Hugging Face i weryfikowany sumą SHA-256.")
+            .setPositiveButton("Akceptuję warunki — pobierz") { _, _ -> downloadVerifiedModelAfterConsent() }
+            .setNeutralButton("Otwórz licencję") { _, _ ->
+                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://huggingface.co/spaces/CompVis/stable-diffusion-license")))
+            }
+            .setNegativeButton("Anuluj", null)
+            .show()
+    }
+
+    private fun downloadVerifiedModelAfterConsent() {
         if (!busy.compareAndSet(false, true)) return
         val requiredSpace = 6L * 1024 * 1024 * 1024
         if (filesDir.usableSpace < requiredSpace) {
