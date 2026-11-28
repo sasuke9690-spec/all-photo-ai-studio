@@ -47,13 +47,16 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Prepare release signing bundle (optional)
-        if: ${{ secrets.ANDROID_SIGNING_BUNDLE_BASE64 != '' }}
+      - name: Build signed release if signing bundle is configured
         env:
           ANDROID_SIGNING_BUNDLE_BASE64: ${{ secrets.ANDROID_SIGNING_BUNDLE_BASE64 }}
         shell: bash
         run: |
           set -euo pipefail
+          if [ -z "${ANDROID_SIGNING_BUNDLE_BASE64:-}" ]; then
+            echo "Signing bundle not configured; debug APK was built for testing."
+            exit 0
+          fi
           printf '%s' "$ANDROID_SIGNING_BUNDLE_BASE64" | base64 --decode > "$RUNNER_TEMP/signing-bundle.zip"
           mkdir -p "$RUNNER_TEMP/signing"
           unzip -q "$RUNNER_TEMP/signing-bundle.zip" -d "$RUNNER_TEMP/signing"
@@ -65,19 +68,13 @@ jobs:
           echo "::add-mask::$STORE_PASS"
           echo "::add-mask::$KEY_PASS"
           echo "::add-mask::$KEY_ALIAS"
-          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
-          echo "ANDROID_KEYSTORE_PASSWORD=$STORE_PASS" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-
-      - name: Build signed release when signing bundle is configured
-        if: ${{ secrets.ANDROID_SIGNING_BUNDLE_BASE64 != '' }}
-        run: gradle --no-daemon :app:clean :app:assembleRelease --stacktrace
-
-      - name: Verify and publish signed release APK
-        if: ${{ secrets.ANDROID_SIGNING_BUNDLE_BASE64 != '' }}
-        run: |
-          set -euo pipefail
+          {
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE"
+            echo "ANDROID_KEYSTORE_PASSWORD=$STORE_PASS"
+            echo "ANDROID_KEY_PASSWORD=$KEY_PASS"
+            echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+          } >> "$GITHUB_ENV"
+          gradle --no-daemon :app:clean :app:assembleRelease --stacktrace
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
@@ -85,8 +82,8 @@ jobs:
           cp "$APK" dist/ALL-PHOTO-AI-STUDIO-3.0.0.apk
           sha256sum dist/ALL-PHOTO-AI-STUDIO-3.0.0.apk > dist/SHA256SUMS.txt
 
-      - name: Upload signed release APK
-        if: ${{ secrets.ANDROID_SIGNING_BUNDLE_BASE64 != '' }}
+      - name: Upload signed release APK when available
+        if: ${{ hashFiles('dist/ALL-PHOTO-AI-STUDIO-3.0.0.apk') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: ALL-PHOTO-AI-STUDIO-3.0.0-RELEASE
