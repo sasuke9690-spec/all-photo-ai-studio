@@ -5,7 +5,7 @@ Android photo studio application. Polish interface. Existing modules and data fo
 ## Version 1.8.0 — local image generation integration
 
 - MediaPipe Image Generator runtime integrated for on-device Stable Diffusion 1.5 text-to-image generation.
-- The app includes a model-directory importer with file-count, size and free-space safeguards.
+- The app includes a verified in-app download of a community-converted SD 1.5 model (about 2.07 GB, SHA-256 checked before extraction) and a model-directory importer with file-count, size and free-space safeguards.
 - A compatible, legally obtained Stable Diffusion 1.5 model must be converted to the MediaPipe Image Generator directory format and imported by the user. The APK does not bundle model weights.
 - Text-to-image generation is separate from editing an existing photograph. Image-to-image, inpainting, ControlNet conditioning and realistic clothing/body changes are not yet implemented in the local generator UI.
 - Existing editor, segmentation, chatbot, media, backup, model library and remote retouch modules are retained.
