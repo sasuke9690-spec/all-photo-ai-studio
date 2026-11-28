@@ -2,7 +2,7 @@
 
 Android photo studio application. Polish interface. Existing modules and data formats are preserved across feature branches.
 
-## Version 1.8.0 — local image generation integration
+## Version 1.8.1 — local image generation integration
 
 - MediaPipe Image Generator runtime integrated for on-device Stable Diffusion 1.5 text-to-image generation.
 - The app includes a verified in-app download of a community-converted SD 1.5 model (about 2.07 GB, SHA-256 checked before extraction) and a model-directory importer with file-count, size and free-space safeguards.
