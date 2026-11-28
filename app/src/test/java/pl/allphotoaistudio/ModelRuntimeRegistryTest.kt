@@ -32,18 +32,18 @@ class ModelRuntimeRegistryTest {
     }
 
     @Test
-    fun invalidOnnxFileIsNotMarkedRunnable() {
-        val file = sample("onnx")
+    fun emptyOnnxFileIsRejectedBeforeNativeInspection() {
+        val file = File.createTempFile("model-test-", ".onnx")
         try {
-            assertEquals(ModelRuntimeRegistry.State.IMPORT_ONLY, ModelRuntimeRegistry.inspect(file).state)
+            assertEquals(ModelRuntimeRegistry.State.UNSUPPORTED, ModelRuntimeRegistry.inspect(file).state)
         } finally { file.delete() }
     }
 
     @Test
-    fun invalidTfliteFileIsNotMarkedRunnable() {
-        val file = sample("tflite")
+    fun emptyTfliteFileIsRejectedBeforeNativeInspection() {
+        val file = File.createTempFile("model-test-", ".tflite")
         try {
-            assertEquals(ModelRuntimeRegistry.State.IMPORT_ONLY, ModelRuntimeRegistry.inspect(file).state)
+            assertEquals(ModelRuntimeRegistry.State.UNSUPPORTED, ModelRuntimeRegistry.inspect(file).state)
         } finally { file.delete() }
     }
 
