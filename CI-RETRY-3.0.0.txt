@@ -1,0 +1,1 @@
+Run CI after removing obsolete setup-android action; use hosted runner SDK.
