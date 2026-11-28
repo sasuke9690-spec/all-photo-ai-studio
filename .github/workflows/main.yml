@@ -63,13 +63,10 @@ jobs:
           test -n "$KEY_PASS"
           test -n "$KEY_ALIAS"
 
-          # Mask credentials before any later action can print its environment.
           echo "::add-mask::$STORE_PASS"
           echo "::add-mask::$KEY_PASS"
           echo "::add-mask::$KEY_ALIAS"
 
-          # Verify both the keystore password and the private-key password now,
-          # so a malformed bundle fails here with a clear, non-secret message.
           if ! keytool -importkeystore \
             -srckeystore "$KEYSTORE" \
             -srcstoretype JKS \
@@ -81,7 +78,7 @@ jobs:
             -deststorepass "$STORE_PASS" \
             -destkeypass "$STORE_PASS" \
             -noprompt >/dev/null 2>"$RUNNER_TEMP/signing-check.err"; then
-            echo "::error::Pakiet podpisujący jest nieprawidłowy: hasło magazynu, alias lub hasło klucza prywatnego nie pasuje. Zaktualizuj secret ANDROID_SIGNING_BUNDLE_BASE64 poprawnym kompletnym pakietem."
+            echo "::error::Pakiet podpisujący jest nieprawidłowy: hasło magazynu, alias lub hasło klucza prywatnego nie pasuje."
             exit 1
           fi
 
@@ -120,8 +117,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v1.4.0-build-${GITHUB_RUN_NUMBER}"
+          TAG="v1.5.0-build-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" ALL-PHOTO-AI-STUDIO.apk ALL-PHOTO-AI-STUDIO-SHA256.txt \
-            --title "ALL PHOTO AI STUDIO 1.4.0 - Release APK" \
-            --notes "Podpisany instalator Android Release. Commit: ${GITHUB_SHA}. APK podpisany stałym kluczem projektu; suma SHA-256 w pliku obok." \
+            --title "ALL PHOTO AI STUDIO 1.5.0 - Release APK" \
+            --notes "Naprawione deklaracje ekranów Androida i lokalny chatbot offline z publicznym modelem Qwen2.5. Commit: ${GITHUB_SHA}. APK podpisany stałym kluczem projektu; suma SHA-256 w pliku obok." \
             --target "${GITHUB_SHA}"
