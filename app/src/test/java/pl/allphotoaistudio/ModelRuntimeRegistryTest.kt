@@ -11,7 +11,7 @@ class ModelRuntimeRegistryTest {
     fun ggufIsNotClaimedAsRunnableWithoutNativeRuntime() {
         val file = sample("gguf")
         try {
-            assertEquals(ModelRuntimeRegistry.State.IMPORT_ONLY, ModelRuntimeRegistry.inspect(file).state)
+            assertEquals(ModelRuntimeRegistry.State.UNSUPPORTED, ModelRuntimeRegistry.inspect(file).state)
         } finally { file.delete() }
     }
 
@@ -32,7 +32,7 @@ class ModelRuntimeRegistryTest {
     }
 
     @Test
-    fun emptyOnnxFileIsNotMarkedRunnable() {
+    fun emptyOnnxFileIsRejected() {
         val file = sample("onnx")
         try {
             assertEquals(ModelRuntimeRegistry.State.IMPORT_ONLY, ModelRuntimeRegistry.inspect(file).state)
@@ -40,7 +40,7 @@ class ModelRuntimeRegistryTest {
     }
 
     @Test
-    fun emptyTfliteFileIsNotMarkedRunnable() {
+    fun emptyTfliteFileIsRejected() {
         val file = sample("tflite")
         try {
             assertEquals(ModelRuntimeRegistry.State.IMPORT_ONLY, ModelRuntimeRegistry.inspect(file).state)
