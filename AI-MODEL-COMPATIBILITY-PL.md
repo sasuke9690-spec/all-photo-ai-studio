@@ -45,3 +45,8 @@ Aby dodać tę funkcję bez udawania jej działania, potrzebne są:
 ## Rekomendowany dalszy etap
 
 Najpierw wybrać jeden konkretny, możliwy do uruchomienia na Androidzie pipeline Stable Diffusion/SDXL dla arm64, następnie zintegrować i przetestować go na urządzeniu. Dopiero po testach można oznaczyć lokalne generowanie jako gotowe. Nie należy deklarować zgodności z „każdym modelem” ani „nielimitowanego generowania” — ograniczenia sprzętu, licencji i runtime'u nadal obowiązują.
+
+
+## Status wydania
+
+Wersja 1.7.0 zawiera poprawki oceny zgodności i importu. Pełny lokalny pipeline dyfuzji pozostaje oznaczony jako brakujący do czasu zintegrowania i przetestowania natywnego backendu Android.
