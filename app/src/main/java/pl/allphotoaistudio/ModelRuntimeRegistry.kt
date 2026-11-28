@@ -20,7 +20,7 @@ object ModelRuntimeRegistry {
         val ext = file.extension.lowercase()
         return when (ext) {
             "task" -> Assessment(
-                ext, State.RUNNABLE, "MediaPipe Tasks GenAI",
+                ext, State.IMPORT_ONLY, "MediaPipe Tasks GenAI",
                 "Obsługiwane są wyłącznie zgodne pakiety .task dla konkretnego zadania. Lokalny czat ma przygotowaną integrację LLM; pozostałe modele wymagają sprawdzenia architektury."
             )
             "gguf" -> Assessment(
