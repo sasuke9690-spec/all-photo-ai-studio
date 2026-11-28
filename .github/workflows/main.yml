@@ -7,6 +7,7 @@ on:
       - main
       - feature/all-expansion-preserve-1.3.0
       - feature/all-studio-expansion-1.6.0
+      - feature/all-studio-expansion-1.7.0
 
 permissions:
   contents: write
@@ -118,8 +119,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v1.6.0-build-${GITHUB_RUN_NUMBER}"
+          TAG="v1.7.0-build-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" ALL-PHOTO-AI-STUDIO.apk ALL-PHOTO-AI-STUDIO-SHA256.txt \
-            --title "ALL PHOTO AI STUDIO 1.6.0 - Release APK" \
-            --notes "Dodano Studio Tekstowe offline-first i integrację poleceń z lokalnym chatbotem. Zachowano dotychczasowe moduły. Commit: ${GITHUB_SHA}. APK podpisany stałym kluczem projektu; suma SHA-256 w pliku obok." \
+            --title "ALL PHOTO AI STUDIO 1.7.0 - Release APK" \
+            --notes "Poprawiono ocenę zgodności modeli: nieudana inspekcja ONNX/TFLite nie jest już oznaczana jako uruchamialna. Dodano testy regresji, bezpieczniejsze limity importu modeli i wyjaśnienia kompatybilności. Zachowano dotychczasowe moduły. Commit: ${GITHUB_SHA}. APK podpisany stałym kluczem projektu; suma SHA-256 w pliku obok." \
             --target "${GITHUB_SHA}"
