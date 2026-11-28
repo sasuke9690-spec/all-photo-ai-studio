@@ -151,7 +151,7 @@ class MediaStudioActivity : Activity() {
                 .build()
             EditedMediaItem.Builder(image).setFrameRate(30).build()
         }
-        val sequence = EditedMediaItemSequence.withAudioAndVideoFrom(clips)
+        val sequence = EditedMediaItemSequence.Builder(clips).build()
         val composition = Composition.Builder(sequence).build()
         val destination = File(cacheDir, "all-photo-ai-${System.currentTimeMillis()}.mp4")
         outputFile = destination
