@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 class LocalChatActivity : Activity() {
     private val modelUrl = "https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task"
     private val modelFile by lazy { File(File(filesDir, "models"), "qwen2.5-1.5b-instruct-q8.task") }
-    private val minimumModelBytes = 1_000_000_000L
+    private val minimumModelBytes = 1_500_000_000L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val http = OkHttpClient.Builder()
         .connectTimeout(45, TimeUnit.SECONDS)
