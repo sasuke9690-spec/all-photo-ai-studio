@@ -120,8 +120,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v1.8.0-build-${GITHUB_RUN_NUMBER}"
+          TAG="v1.8.1-build-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" ALL-PHOTO-AI-STUDIO.apk ALL-PHOTO-AI-STUDIO-SHA256.txt \
-            --title "ALL PHOTO AI STUDIO 1.8.0 - Release APK" \
+            --title "ALL PHOTO AI STUDIO 1.8.1 - Release APK" \
             --notes "Dodano integrację lokalnego silnika generowania obrazów MediaPipe Image Generator oraz ekran importu katalogu modeli Stable Diffusion 1.5 przekonwertowanych do formatu MediaPipe. Zachowano dotychczasowe moduły i testy zgodności. Commit: ${GITHUB_SHA}. APK podpisany stałym kluczem projektu; suma SHA-256 w pliku obok." \
             --target "${GITHUB_SHA}"
