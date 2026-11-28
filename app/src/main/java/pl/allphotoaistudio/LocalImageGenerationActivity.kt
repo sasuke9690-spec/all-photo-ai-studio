@@ -163,7 +163,7 @@ class LocalImageGenerationActivity : Activity() {
                             if (n < 0) break
                             counter.bytes += n
                             if (counter.bytes > 6L * 1024 * 1024 * 1024) error("Model przekracza limit importu 6 GB.")
-                            if (filesDir.usableSpace - counter.bytes < 512L * 1024 * 1024) error("Za mało wolnego miejsca. Zostaw co najmniej 512 MB zapasu.")
+                            if (filesDir.usableSpace < 512L * 1024 * 1024) error("Za mało wolnego miejsca. Zostaw co najmniej 512 MB zapasu.")
                             output.write(buffer, 0, n)
                         }
                     }
