@@ -42,9 +42,18 @@ class MainActivity : ComponentActivity() {
     private var rotation = 0
     private var flipHorizontal = false
     private var busy = false
+    private var clothingOverlay: Bitmap? = null
+    private var previewBitmap: Bitmap? = null
+    private var overlayScale = 60
+    private var overlayX = 0
+    private var overlayY = 0
 
     private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) loadImage(uri)
+    }
+
+    private val overlayPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) loadClothingOverlay(uri)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,6 +64,10 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         original?.recycle()
         original = null
+        clothingOverlay?.recycle()
+        clothingOverlay = null
+        previewBitmap?.recycle()
+        previewBitmap = null
         super.onDestroy()
     }
 
@@ -101,6 +114,14 @@ class MainActivity : ComponentActivity() {
 
         page.addView(sectionTitle("NARZĘDZIA AI"))
         page.addView(actionButton("Usuń tło AI") { removeBackgroundAi() })
+        page.addView(actionButton("Dodaj ubranie / warstwę PNG") { overlayPicker.launch("image/png") })
+        addSlider(page, "Szerokość warstwy ubrania", 10, 150, 60) { overlayScale = it; updatePreview() }
+        addSlider(page, "Pozycja ubrania poziomo", -100, 100, 0) { overlayX = it; updatePreview() }
+        addSlider(page, "Pozycja ubrania pionowo", -100, 100, 0) { overlayY = it; updatePreview() }
+        page.addView(actionButton("Usuń dodaną warstwę ubrania") {
+            clothingOverlay?.recycle(); clothingOverlay = null; updatePreview()
+            status.text = "Warstwa ubrania usunięta."
+        })
         page.addView(TextView(this).apply {
             text = "Segmentacja osoby działa lokalnie na urządzeniu. Najlepsze wyniki uzyskasz na zdjęciach z wyraźnie widoczną osobą."
             textSize = 12f
@@ -186,12 +207,39 @@ class MainActivity : ComponentActivity() {
                 return
             }
             original?.recycle()
+            clothingOverlay?.recycle(); clothingOverlay = null
             original = bitmap.copy(Bitmap.Config.ARGB_8888, false)
             bitmap.recycle()
             resetAdjustments()
             status.text = "Zdjęcie wczytane. Podgląd roboczy do 2048 px."
         } catch (e: Exception) {
             toast("Błąd wczytywania zdjęcia: ${e.localizedMessage ?: "nieznany błąd"}")
+        }
+    }
+
+    private fun loadClothingOverlay(uri: Uri) {
+        try {
+            val bitmap = if (Build.VERSION.SDK_INT >= 28) {
+                val source = android.graphics.ImageDecoder.createSource(contentResolver, uri)
+                android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    val scale = minOf(1.0, 1600.0 / max(info.size.width, info.size.height))
+                    decoder.setTargetSize((info.size.width * scale).roundToInt().coerceAtLeast(1), (info.size.height * scale).roundToInt().coerceAtLeast(1))
+                }
+            } else {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                val sample = max(1, max(bounds.outWidth, bounds.outHeight) / 1600)
+                val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+            } ?: throw IllegalStateException("Nie można odczytać warstwy PNG.")
+            clothingOverlay?.recycle()
+            clothingOverlay = bitmap.copy(Bitmap.Config.ARGB_8888, false)
+            bitmap.recycle()
+            overlayScale = 60; overlayX = 0; overlayY = 0
+            updatePreview()
+            status.text = "Dodano przezroczystą warstwę. Ustaw jej rozmiar i pozycję suwakami."
+        } catch (e: Exception) {
+            toast("Nie udało się dodać warstwy: ${e.localizedMessage ?: "błąd pliku"}")
         }
     }
 
@@ -313,10 +361,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updatePreview() {
-        preview.colorFilter = colorFilter()
-        preview.rotation = rotation.toFloat()
-        preview.scaleX = if (flipHorizontal) -1f else 1f
-        original?.let { preview.setImageBitmap(it) }
+        preview.colorFilter = null
+        preview.rotation = 0f
+        preview.scaleX = 1f
+        val rendered = try { renderEdited() } catch (_: Exception) { null }
+        if (rendered != null) {
+            previewBitmap?.recycle()
+            previewBitmap = rendered
+            preview.setImageBitmap(rendered)
+        } else {
+            preview.setImageResource(android.R.drawable.ic_menu_gallery)
+        }
     }
 
     private fun renderEdited(): Bitmap? {
@@ -334,6 +389,16 @@ class MainActivity : ComponentActivity() {
             postTranslate(width / 2f, height / 2f)
         }
         canvas.drawBitmap(source, matrix, paint)
+        clothingOverlay?.let { garment ->
+            val targetWidth = width * (overlayScale / 100f)
+            val scale = targetWidth / garment.width.toFloat()
+            val overlayMatrix = Matrix().apply {
+                postTranslate(-garment.width / 2f, -garment.height / 2f)
+                postScale(scale, scale)
+                postTranslate(width / 2f + width * overlayX / 200f, height / 2f + height * overlayY / 200f)
+            }
+            canvas.drawBitmap(garment, overlayMatrix, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        }
         return output
     }
 
