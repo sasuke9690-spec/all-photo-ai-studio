@@ -1,4 +1,4 @@
-# Zgodność modeli AI — ALL Photo AI Studio 1.7.0
+# Zgodność modeli AI — ALL Photo AI Studio 1.8.0
 
 Ten dokument rozróżnia **import pliku**, **inspekcję modelu** i **rzeczywiste uruchomienie zadania**. Samo dodanie modelu do biblioteki nie oznacza, że aplikacja potrafi go wykonać.
 
@@ -7,7 +7,8 @@ Ten dokument rozróżnia **import pliku**, **inspekcję modelu** i **rzeczywiste
 - Podstawowa edycja zdjęć, filtry, kadrowanie, obrót, odbicie, tekst, cofanie/ponawianie i eksport działają lokalnie.
 - Segmentacja osoby, wybranych klas ubioru i tła działa lokalnie przez MediaPipe Tasks Vision po pobraniu modelu segmentacji.
 - Lokalny chatbot korzysta z przygotowanej integracji MediaPipe Tasks GenAI i wymaga pobrania kompatybilnego pakietu modelu. Działa offline po pobraniu i poprawnym uruchomieniu modelu; szybkość i dostępna długość kontekstu zależą od pamięci oraz urządzenia.
-- Retusz generatywny korzysta z wybranego przez użytkownika endpointu API. Wymaga klucza i może podlegać opłatom, limitom oraz zasadom dostawcy. Zdjęcie jest wysyłane do tego dostawcy.
+- Lokalny generator tekst-na-obraz wykorzystuje MediaPipe Image Generator dla modeli zgodnych z architekturą Stable Diffusion 1.5. Wymaga zaimportowania kompletnego katalogu modelu przekonwertowanego do formatu MediaPipe; samo dodanie biblioteki runtime nie dostarcza wag modelu.
+- Retusz generatywny konkretnego zdjęcia nadal korzysta z wybranego przez użytkownika endpointu API. Wymaga klucza i może podlegać opłatom, limitom oraz zasadom dostawcy. Zdjęcie jest wysyłane do tego dostawcy.
 - Biblioteka pozwala importować pliki i przechowuje je w prywatnym katalogu aplikacji. Import ma limit zależny od wolnego miejsca, z rezerwą na działanie systemu.
 
 ## Rozpoznawane formaty
@@ -26,14 +27,14 @@ Status „warunkowo uruchamialny” oznacza jedynie, że model przeszedł podsta
 
 ## Czego jeszcze brakuje do pełnej edycji generatywnej offline
 
-W tej wersji nie ma kompletnego lokalnego silnika Stable Diffusion, SDXL ani Flux. Segmentacja osoby/ubrania nie jest tym samym co realistyczne generowanie nowych ubrań, zmiana sylwetki, inpainting ani img2img.
+Wersja 1.8.0 zawiera runtime MediaPipe Image Generator i ekran lokalnego generowania tekst-na-obraz. Nie zawiera wag modelu Stable Diffusion (użytkownik musi dostarczyć legalny, przekonwertowany katalog bins). Ekran nie udostępnia jeszcze image-to-image, inpainting ani pluginów ControlNet. Segmentacja osoby/ubrania nie jest tym samym co realistyczne generowanie nowych ubrań czy zmiana sylwetki. SDXL i Flux nie są obsługiwane przez ten backend — jego architektura docelowa to Stable Diffusion 1.5.
 
 Aby dodać tę funkcję bez udawania jej działania, potrzebne są:
-1. Androidowy backend dyfuzji z natywnymi bibliotekami ABI arm64-v8a i kontrolą pamięci.
-2. Konkretne pipeline'y txt2img, img2img i inpainting, w tym tokenizer, scheduler, VAE, UNet/DiT oraz obsługa masek.
-3. Model i pliki wag pobierane z wiarygodnego źródła, z weryfikacją SHA-256, wersji i licencji.
-4. Testy na rzeczywistym urządzeniu POCO X7 Pro: RAM, temperatura, czas generowania, anulowanie, wznowienie pobierania i brak awarii przy braku miejsca.
-5. Adaptery do konkretnych architektur. Uniwersalny import pliku nie może bezpiecznie uruchomić każdego modelu.
+1. Dodać i przetestować pluginy warunkujące (np. ControlNet) oraz pipeline image-to-image i inpainting.
+2. Udostępnić bezpieczny katalog sprawdzonych, legalnie licencjonowanych modeli SD 1.5 przekonwertowanych do MediaPipe, z sumami SHA-256 i pobieraniem wznawialnym.
+3. Dodać zarządzanie pamięcią, anulowanie, odzyskiwanie po błędach i pomiar temperatury/czasu.
+4. Przetestować rzeczywiste generowanie na POCO X7 Pro. Kompilacja CI nie zastępuje testu na fizycznym telefonie.
+5. Osobno dobrać backend i adaptery dla innych architektur. Uniwersalny import pliku nie może bezpiecznie uruchomić każdego modelu.
 
 ## Bezpieczeństwo i prywatność
 
@@ -44,9 +45,9 @@ Aby dodać tę funkcję bez udawania jej działania, potrzebne są:
 
 ## Rekomendowany dalszy etap
 
-Najpierw wybrać jeden konkretny, możliwy do uruchomienia na Androidzie pipeline Stable Diffusion/SDXL dla arm64, następnie zintegrować i przetestować go na urządzeniu. Dopiero po testach można oznaczyć lokalne generowanie jako gotowe. Nie należy deklarować zgodności z „każdym modelem” ani „nielimitowanego generowania” — ograniczenia sprzętu, licencji i runtime'u nadal obowiązują.
+Najpierw dostarczyć legalny model SD 1.5 w formacie MediaPipe i przetestować generowanie na telefonie. Następnie dodać pluginy warunkujące oraz inpainting. Dopiero po testach na urządzeniu można oznaczyć lokalną edycję zdjęć jako gotową. Nie należy deklarować zgodności z „każdym modelem” ani „nielimitowanego generowania” — ograniczenia sprzętu, licencji i runtime'u nadal obowiązują.
 
 
 ## Status wydania
 
-Wersja 1.7.0 zawiera poprawki oceny zgodności i importu. Pełny lokalny pipeline dyfuzji pozostaje oznaczony jako brakujący do czasu zintegrowania i przetestowania natywnego backendu Android.
+Wersja 1.8.0 integruje MediaPipe Image Generator dla lokalnego tekst-na-obraz, ale wymaga osobnego importu przekonwertowanych wag SD 1.5. Pełna lokalna edycja istniejących zdjęć, w tym zmiana ubrań i sylwetki, pozostaje do wykonania.
