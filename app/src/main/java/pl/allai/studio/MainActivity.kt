@@ -1,6 +1,7 @@
 package pl.allai.studio
 
 import androidx.activity.ComponentActivity
+import android.app.AlertDialog
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -24,6 +25,9 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.segmentation.Segmentation
+import com.google.mlkit.vision.segmentation.selfie.SelfieSegmenterOptions
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -37,6 +41,7 @@ class MainActivity : ComponentActivity() {
     private var monochrome = false
     private var rotation = 0
     private var flipHorizontal = false
+    private var busy = false
 
     private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) loadImage(uri)
@@ -45,6 +50,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildScreen()
+    }
+
+    override fun onDestroy() {
+        original?.recycle()
+        original = null
+        super.onDestroy()
     }
 
     private fun buildScreen() {
@@ -62,7 +73,7 @@ class MainActivity : ComponentActivity() {
             setPadding(0, dp(8), 0, dp(4))
         }, matchWrap())
         page.addView(TextView(this).apply {
-            text = "Edytor zdjęć • narzędzia podstawowe"
+            text = "Edytor zdjęć • narzędzia lokalne AI"
             textSize = 14f
             gravity = Gravity.CENTER
             setTextColor(Color.LTGRAY)
@@ -87,6 +98,15 @@ class MainActivity : ComponentActivity() {
         presets.addView(actionButton("Oryginał") { resetAdjustments() }, weighted())
         presets.addView(actionButton("Czarno-białe") { monochrome = !monochrome; updatePreview() }, weighted())
         page.addView(presets, matchWrap())
+
+        page.addView(sectionTitle("NARZĘDZIA AI"))
+        page.addView(actionButton("Usuń tło AI") { removeBackgroundAi() })
+        page.addView(TextView(this).apply {
+            text = "Segmentacja osoby działa lokalnie na urządzeniu. Najlepsze wyniki uzyskasz na zdjęciach z wyraźnie widoczną osobą."
+            textSize = 12f
+            setTextColor(Color.LTGRAY)
+            setPadding(dp(4), 0, dp(4), dp(4))
+        }, matchWrap())
 
         page.addView(sectionTitle("OBRÓT I ODBICIE"))
         val transforms = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
@@ -116,7 +136,7 @@ class MainActivity : ComponentActivity() {
         Button(this).apply {
             text = label
             isAllCaps = false
-            setOnClickListener { action() }
+            setOnClickListener { if (!busy) action() }
         }
 
     private fun addSlider(parent: LinearLayout, label: String, min: Int, max: Int, initial: Int, onValue: (Int) -> Unit) {
@@ -155,13 +175,11 @@ class MainActivity : ComponentActivity() {
                     decoder.setTargetSize((width * scale).roundToInt().coerceAtLeast(1), (height * scale).roundToInt().coerceAtLeast(1))
                 }
             } else {
-                contentResolver.openInputStream(uri)?.use { input ->
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeStream(input, null, bounds)
-                    val sample = max(1, max(bounds.outWidth, bounds.outHeight) / 2048)
-                    val options = BitmapFactory.Options().apply { inSampleSize = sample }
-                    contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-                }
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                val sample = max(1, max(bounds.outWidth, bounds.outHeight) / 2048)
+                val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
             }
             if (bitmap == null) {
                 toast("Nie udało się odczytać zdjęcia.")
@@ -174,6 +192,98 @@ class MainActivity : ComponentActivity() {
             status.text = "Zdjęcie wczytane. Podgląd roboczy do 2048 px."
         } catch (e: Exception) {
             toast("Błąd wczytywania zdjęcia: ${e.localizedMessage ?: "nieznany błąd"}")
+        }
+    }
+
+    private fun removeBackgroundAi() {
+        val source = original
+        if (source == null) {
+            toast("Najpierw wybierz zdjęcie.")
+            return
+        }
+        val labels = arrayOf("Białe tło", "Czarne tło", "Niebieskie tło")
+        val colors = intArrayOf(Color.WHITE, Color.BLACK, Color.rgb(35, 90, 160))
+        AlertDialog.Builder(this)
+            .setTitle("Usuń tło – AI")
+            .setItems(labels) { _, which -> runSegmentation(source, colors[which]) }
+            .setNegativeButton("Anuluj", null)
+            .show()
+    }
+
+    private fun runSegmentation(source: Bitmap, backgroundColor: Int) {
+        if (busy) return
+        busy = true
+        status.text = "AI analizuje zdjęcie…"
+        val options = SelfieSegmenterOptions.Builder()
+            .setDetectorMode(SelfieSegmenterOptions.SINGLE_IMAGE_MODE)
+            .build()
+        val segmenter = Segmentation.getClient(options)
+        try {
+            segmenter.process(InputImage.fromBitmap(source, 0))
+                .addOnSuccessListener { mask ->
+                    try {
+                        if (original !== source || source.isRecycled) return@addOnSuccessListener
+                        val width = source.width
+                        val height = source.height
+                        val pixels = IntArray(width * height)
+                        source.getPixels(pixels, 0, width, 0, 0, width, height)
+                        val buffer = mask.buffer
+                        buffer.rewind()
+                        val maskWidth = mask.width
+                        val maskHeight = mask.height
+                        val bgR = Color.red(backgroundColor)
+                        val bgG = Color.green(backgroundColor)
+                        val bgB = Color.blue(backgroundColor)
+                        for (y in 0 until height) {
+                            val my = (y.toLong() * maskHeight / height).toInt().coerceIn(0, maskHeight - 1)
+                            for (x in 0 until width) {
+                                val mx = (x.toLong() * maskWidth / width).toInt().coerceIn(0, maskWidth - 1)
+                                val index = y * width + x
+                                val maskIndex = my * maskWidth + mx
+                                val confidence = buffer.getFloat(maskIndex * 4).coerceIn(0f, 1f)
+                                val foreground = pixels[index]
+                                val alpha = confidence
+                                val red = (Color.red(foreground) * alpha + bgR * (1f - alpha)).roundToInt()
+                                val green = (Color.green(foreground) * alpha + bgG * (1f - alpha)).roundToInt()
+                                val blue = (Color.blue(foreground) * alpha + bgB * (1f - alpha)).roundToInt()
+                                pixels[index] = Color.rgb(red, green, blue)
+                            }
+                        }
+                        val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                        result.setPixels(pixels, 0, width, 0, 0, width, height)
+                        if (original === source) {
+                            original = result
+                            source.recycle()
+                            brightness = 100
+                            contrast = 100
+                            saturation = 100
+                            monochrome = false
+                            rotation = 0
+                            flipHorizontal = false
+                            updatePreview()
+                            status.text = "Tło usunięte przez lokalny model AI."
+                            toast("Gotowe. Wybierz Zapisz, aby zachować zdjęcie.")
+                        } else {
+                            result.recycle()
+                        }
+                    } catch (e: Exception) {
+                        status.text = "Nie udało się przetworzyć maski AI."
+                        toast("Błąd przetwarzania AI: ${e.localizedMessage ?: "nieznany błąd"}")
+                    }
+                }
+                .addOnFailureListener { error ->
+                    status.text = "Analiza AI nie powiodła się."
+                    toast("Błąd AI: ${error.localizedMessage ?: "nieznany błąd"}")
+                }
+                .addOnCompleteListener {
+                    busy = false
+                    segmenter.close()
+                }
+        } catch (e: Exception) {
+            busy = false
+            segmenter.close()
+            status.text = "Nie udało się uruchomić narzędzia AI."
+            toast("Błąd uruchomienia AI: ${e.localizedMessage ?: "nieznany błąd"}")
         }
     }
 
