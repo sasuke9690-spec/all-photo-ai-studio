@@ -9,6 +9,7 @@
         android:fullBackupContent="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".BackupActivity" android:exported="false" />
+        <activity android:name=".SmartMaintenanceActivity" android:exported="false" />
         <activity android:name=".AiLibraryActivity" android:exported="false" />
         <activity android:name=".LocalChatActivity" android:exported="false" />
         <activity android:name=".MediaStudioActivity" android:exported="false" />
