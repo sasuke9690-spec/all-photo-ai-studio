@@ -16,8 +16,9 @@ android {
         applicationId 'pl.allphotoaistudio'
         minSdk 26
         targetSdk 35
-        versionCode 6
-        versionName '1.5.0'
+        versionCode 30
+        versionName '3.0.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
     signingConfigs {
@@ -36,7 +37,9 @@ android {
             applicationIdSuffix '.debug'
         }
         release {
-            signingConfig signingConfigs.release
+            if (releaseStorePath && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             debuggable false
         }
@@ -47,9 +50,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = '17'
-    }
+    kotlinOptions { jvmTarget = '17' }
 }
 
 dependencies {
@@ -60,10 +61,8 @@ dependencies {
     implementation 'com.google.ai.edge.litert:litert:1.4.2'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
     implementation 'androidx.core:core:1.15.0'
-
     implementation 'androidx.media3:media3-common:1.6.1'
     implementation 'androidx.media3:media3-transformer:1.6.1'
     implementation 'androidx.media3:media3-effect:1.6.1'
-
     testImplementation 'junit:junit:4.13.2'
 }
