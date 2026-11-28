@@ -84,7 +84,7 @@ jobs:
             exit 1
           fi
 
-          rm -f "$RUNNER_TEMP/signing-check.p12" "$RUNNER_TEMP/signing-check.err"
+          rm -f "$RUNNER_TEMP/signing-check.err"
           {
             echo "ANDROID_KEYSTORE_PATH=$KEYSTORE"
             echo "ANDROID_KEYSTORE_PASSWORD=$STORE_PASS"
