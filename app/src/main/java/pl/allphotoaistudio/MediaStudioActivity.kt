@@ -212,14 +212,11 @@ class MediaStudioActivity : Activity() {
                 } else MediaItem.fromUri(clip.uri)
                 EditedMediaItem.Builder(item).build()
             }
-            val videoSequence = EditedMediaItemSequence.Builder(
-                setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO)
-            ).addItems(editedClips).build()
+            val videoSequence = EditedMediaItemSequence.Builder(editedClips).build()
             val sequences = mutableListOf(videoSequence)
             backgroundAudio?.let { audioUri ->
                 val audioItem = EditedMediaItem.Builder(MediaItem.fromUri(audioUri)).build()
-                val audioSequence = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
-                    .addItem(audioItem)
+                val audioSequence = EditedMediaItemSequence.Builder(audioItem)
                     .setIsLooping(true)
                     .build()
                 sequences.add(audioSequence)
