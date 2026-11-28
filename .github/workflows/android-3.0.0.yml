@@ -72,6 +72,11 @@ jobs:
             echo "ANDROID_KEY_PASSWORD=$KEY_PASS"
             echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
           } >> "$GITHUB_ENV"
+          export ANDROID_KEYSTORE_PATH="$KEYSTORE"
+          export ANDROID_KEYSTORE_PASSWORD="$STORE_PASS"
+          export ANDROID_KEY_PASSWORD="$KEY_PASS"
+          export ANDROID_KEY_ALIAS="$KEY_ALIAS"
+          keytool -list -keystore "$KEYSTORE" -storepass "$STORE_PASS" -alias "$KEY_ALIAS" >/dev/null
           gradle --no-daemon :app:clean :app:assembleRelease --stacktrace
           echo "Release APK files produced by Gradle:"
           find app/build/outputs/apk -type f -name "*.apk" -print
@@ -82,6 +87,9 @@ jobs:
           fi
           mkdir -p dist
           cp "$APK" dist/ALL-PHOTO-AI-STUDIO-3.0.0.apk
+          VERIFY_OUTPUT="$(jarsigner -verify -verbose -certs dist/ALL-PHOTO-AI-STUDIO-3.0.0.apk 2>&1)"
+          printf "%s\\n" "$VERIFY_OUTPUT"
+          echo "$VERIFY_OUTPUT" | grep -qi "jar verified."
           sha256sum dist/ALL-PHOTO-AI-STUDIO-3.0.0.apk > dist/SHA256SUMS.txt
 
       - name: Upload signed release APK when available
