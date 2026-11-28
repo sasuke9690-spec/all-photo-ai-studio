@@ -72,6 +72,7 @@ class MainActivity : Activity() {
         addButton(root, "Cofnij wszystkie zmiany") { resetImage() }
         addButton(root, "Zapisz w Galerii") { saveImage() }
         addButton(root, "Udostępnij zdjęcie") { shareImage() }
+        addButton(root, "Lokalny chatbot AI — bez limitu i offline") { startActivity(Intent(this, LocalChatActivity::class.java)) }
         addButton(root, "Centrum chatbotów AI") { chatbotHub() }
         addButton(root, "Darmowe generatory zdjęć AI") { imageAiHub() }
         addButton(root, "Funkcje AI") { aiInfo() }
