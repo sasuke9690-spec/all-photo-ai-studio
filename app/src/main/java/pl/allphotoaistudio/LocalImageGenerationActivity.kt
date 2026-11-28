@@ -14,6 +14,10 @@ import com.google.mediapipe.framework.image.BitmapExtractor
 import com.google.mediapipe.tasks.vision.imagegenerator.ImageGenerator
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.util.zip.ZipInputStream
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** On-device Stable Diffusion 1.5 generation through MediaPipe Image Generator. */
@@ -23,6 +27,7 @@ class LocalImageGenerationActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var preview: ImageView
     private lateinit var generateButton: Button
+    private lateinit var downloadButton: Button
     private lateinit var steps: Spinner
     private var resultBitmap: Bitmap? = null
     private var generator: ImageGenerator? = null
@@ -70,7 +75,13 @@ class LocalImageGenerationActivity : Activity() {
             setSelection(1)
         }
         root.addView(steps, wrap())
-        addButton(root, "Importuj katalog modelu MediaPipe") { chooseModelFolder() }
+        downloadButton = Button(this).apply {
+            text = "Pobierz gotowy model SD 1.5 (ok. 2,07 GB)"
+            isAllCaps = false
+            setOnClickListener { downloadVerifiedModel() }
+        }
+        root.addView(downloadButton, wrap())
+        addButton(root, "Importuj własny katalog modelu MediaPipe") { chooseModelFolder() }
         generateButton = Button(this).apply {
             text = "Generuj obraz lokalnie"
             isAllCaps = false
@@ -91,6 +102,13 @@ class LocalImageGenerationActivity : Activity() {
             setPadding(0, 12, 0, 0)
         }, wrap())
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
+    }
+
+    companion object {
+        private const val MODEL_ARCHIVE_URL = "https://huggingface.co/cuesetac/sd15-mediapipe/resolve/main/sd15-mediapipe.zip"
+        private const val MODEL_ARCHIVE_SHA256 = "b8de2f5c339b63d9b9fb6c17d56b73128597e1189bda43965d86bc829b3cfc96"
+        private const val MAX_ARCHIVE_BYTES = 3L * 1024 * 1024 * 1024
+        private const val MAX_EXPANDED_BYTES = 4L * 1024 * 1024 * 1024
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
@@ -114,6 +132,7 @@ class LocalImageGenerationActivity : Activity() {
         try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
         status.text = "Importowanie modelu…"
         generateButton.isEnabled = false
+        downloadButton.isEnabled = false
         Thread {
             try {
                 val tree = DocumentFile.fromTreeUri(this, uri) ?: error("Nie można otworzyć wybranego katalogu")
@@ -132,11 +151,13 @@ class LocalImageGenerationActivity : Activity() {
                 runOnUiThread {
                     status.text = "Zaimportowano ${counter.files} plików (${formatBytes(counter.bytes)}). $binCount plików .bin. " + modelStatus()
                     generateButton.isEnabled = true
+                    downloadButton.isEnabled = true
                 }
             } catch (e: Exception) {
                 runOnUiThread {
                     status.text = "Nie udało się zaimportować modelu: ${e.message}"
                     generateButton.isEnabled = true
+                    downloadButton.isEnabled = true
                 }
             }
         }.start()
@@ -172,6 +193,132 @@ class LocalImageGenerationActivity : Activity() {
         }
     }
 
+
+    /**
+     * Downloads a community-converted SD 1.5 model and verifies its published SHA-256
+     * before extracting any model data. The APK never redistributes the weights.
+     */
+    private fun downloadVerifiedModel() {
+        if (!busy.compareAndSet(false, true)) return
+        val requiredSpace = 6L * 1024 * 1024 * 1024
+        if (filesDir.usableSpace < requiredSpace) {
+            busy.set(false)
+            return toast("Potrzeba co najmniej 6 GB wolnego miejsca na pobranie i rozpakowanie modelu.")
+        }
+        generateButton.isEnabled = false
+        downloadButton.isEnabled = false
+        status.text = "Przygotowuję pobieranie modelu SD 1.5…"
+        Thread {
+            val archive = File(filesDir, "image_generator/sd15-mediapipe.zip.part")
+            val staging = File(filesDir, "image_generator/sd15-extracted")
+            try {
+                archive.parentFile?.mkdirs()
+                archive.delete()
+                val connection = (URL(MODEL_ARCHIVE_URL).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 30000
+                    readTimeout = 600000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "ALL-Photo-AI-Studio/1.8")
+                }
+                val digest = MessageDigest.getInstance("SHA-256")
+                var downloaded = 0L
+                try {
+                    connection.connect()
+                    if (connection.responseCode !in 200..299) error("Serwer modelu zwrócił HTTP ${connection.responseCode}.")
+                    connection.inputStream.use { input ->
+                        FileOutputStream(archive).use { output ->
+                            val buffer = ByteArray(1024 * 1024)
+                            while (true) {
+                                val n = input.read(buffer)
+                                if (n < 0) break
+                                downloaded += n
+                                if (downloaded > MAX_ARCHIVE_BYTES) error("Pobrany plik przekracza dozwolony rozmiar.")
+                                digest.update(buffer, 0, n)
+                                output.write(buffer, 0, n)
+                                if (downloaded % (64L * 1024 * 1024) < n) {
+                                    val progress = downloaded / (1024L * 1024)
+                                    runOnUiThread { status.text = "Pobieranie modelu: ${progress} MB…" }
+                                }
+                            }
+                        }
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+                val actualHash = digest.digest().joinToString("") { "%02x".format(it) }
+                if (!actualHash.equals(MODEL_ARCHIVE_SHA256, ignoreCase = true)) {
+                    archive.delete()
+                    error("Suma SHA-256 modelu nie pasuje. Plik został odrzucony.")
+                }
+                statusOnUi("Pobieranie zakończone. Bezpieczne rozpakowywanie modelu…")
+                staging.deleteRecursively()
+                staging.mkdirs()
+                extractZipSafely(archive, staging)
+                val modelRoot = staging.walkTopDown().filter { it.isDirectory }.firstOrNull { dir ->
+                    dir.walkTopDown().count { it.isFile && it.extension.equals("bin", true) } >= 3 &&
+                        File(dir, "bpe_simple_vocab_16e6.txt").isFile
+                } ?: error("Archiwum nie zawiera oczekiwanego katalogu SD 1.5 MediaPipe.")
+                modelDir.deleteRecursively()
+                modelDir.parentFile?.mkdirs()
+                if (!modelRoot.renameTo(modelDir)) {
+                    modelRoot.copyRecursively(modelDir, overwrite = true)
+                }
+                staging.deleteRecursively()
+                archive.delete()
+                runOnUiThread {
+                    status.text = "Model SD 1.5 pobrany i sprawdzony (SHA-256 zgodne). ${modelStatus()}"
+                    generateButton.isEnabled = true
+                    downloadButton.isEnabled = true
+                    busy.set(false)
+                }
+            } catch (e: Exception) {
+                archive.delete()
+                staging.deleteRecursively()
+                runOnUiThread {
+                    status.text = "Nie udało się pobrać/rozpakować modelu: ${e.message}"
+                    generateButton.isEnabled = true
+                    downloadButton.isEnabled = true
+                    busy.set(false)
+                }
+            }
+        }.start()
+    }
+
+    private fun statusOnUi(message: String) = runOnUiThread { status.text = message }
+
+    private fun extractZipSafely(zipFile: File, destination: File) {
+        val root = destination.canonicalFile
+        var entries = 0
+        var expanded = 0L
+        ZipInputStream(zipFile.inputStream().buffered()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (++entries > 4096) error("Archiwum zawiera zbyt wiele elementów.")
+                val output = File(destination, entry.name).canonicalFile
+                if (output != root && !output.path.startsWith(root.path + File.separator)) {
+                    error("Archiwum zawiera niedozwoloną ścieżkę.")
+                }
+                if (entry.isDirectory) {
+                    output.mkdirs()
+                } else {
+                    output.parentFile?.mkdirs()
+                    FileOutputStream(output).use { stream ->
+                        val buffer = ByteArray(256 * 1024)
+                        while (true) {
+                            val n = zip.read(buffer)
+                            if (n < 0) break
+                            expanded += n
+                            if (expanded > MAX_EXPANDED_BYTES) error("Rozpakowany model przekracza limit bezpieczeństwa.")
+                            if (filesDir.usableSpace < 512L * 1024 * 1024) error("Za mało wolnego miejsca podczas rozpakowywania.")
+                            stream.write(buffer, 0, n)
+                        }
+                    }
+                }
+                zip.closeEntry()
+            }
+        }
+    }
+
     private fun modelStatus(): String {
         if (!modelDir.isDirectory) return "Brak modelu. Zaimportuj katalog bins z kompletnymi plikami MediaPipe."
         val bins = modelDir.walkTopDown().count { it.isFile && it.extension.equals("bin", true) }
@@ -190,6 +337,7 @@ class LocalImageGenerationActivity : Activity() {
         if (text.isBlank()) return toast("Wpisz opis obrazu.")
         if (!busy.compareAndSet(false, true)) return
         generateButton.isEnabled = false
+        downloadButton.isEnabled = false
         status.text = "Inicjalizowanie silnika i generowanie na urządzeniu…"
         val iterationCount = (steps.selectedItem?.toString()?.toIntOrNull() ?: 25).coerceIn(1, 60)
         val seed = (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
@@ -213,12 +361,14 @@ class LocalImageGenerationActivity : Activity() {
                     preview.setImageBitmap(bitmap)
                     status.text = "Gotowe. Wygenerowano lokalnie (${bitmap.width} × ${bitmap.height}), seed: $seed."
                     generateButton.isEnabled = true
+                    downloadButton.isEnabled = true
                     busy.set(false)
                 }
             } catch (e: Exception) {
                 runOnUiThread {
                     status.text = "Błąd silnika AI: ${e.message ?: e.javaClass.simpleName}"
                     generateButton.isEnabled = true
+                    downloadButton.isEnabled = true
                     busy.set(false)
                 }
             }
