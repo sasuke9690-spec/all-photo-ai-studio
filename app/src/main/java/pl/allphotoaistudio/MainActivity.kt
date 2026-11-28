@@ -376,7 +376,7 @@ class MainActivity : Activity() {
 
     private fun aiInfo() {
         AlertDialog.Builder(this).setTitle("Moduł AI")
-            .setMessage("Moduł lokalny wykonuje segmentację osoby, ubrań, włosów, skóry i tła na urządzeniu. To nie jest pełna edycja generatywna: nie zmienia jeszcze realistycznie ubrań ani sylwetki. W tej wersji nie ma lokalnego silnika Stable Diffusion/Flux ani llama.cpp dla GGUF. Retusz generatywny korzysta z skonfigurowanego endpointu API, który może mieć własne opłaty i limity. ONNX/TFLite są oznaczane jako uruchamialne wyłącznie po podstawowej kontroli zgodności pojedynczych tensorów FLOAT32; nadal mogą wymagać adaptera konkretnego zadania. Modele trzeba sprawdzić pod kątem licencji, rozmiaru, pamięci RAM i zgodności z Androidem.")
+            .setMessage("Moduł lokalny zawiera segmentację osoby, ubrań, włosów, skóry i tła oraz generator tekst-na-obraz Stable Diffusion 1.5 przez MediaPipe Image Generator. W ekranie „LOKALNY GENERATOR OBRAZÓW AI” można pobrać model SD 1.5 z Hugging Face (ok. 2,07 GB; przed rozpakowaniem kontrola SHA-256) lub zaimportować własny katalog MediaPipe. Generowanie odbywa się na telefonie po pobraniu modelu. To nie jest jeszcze pełna edycja istniejącego zdjęcia: realistyczna zmiana ubrań i sylwetki, inpainting oraz img2img wymagają dodatkowych pipeline’ów i nie są dostępne lokalnie. Retusz generatywny istniejącego zdjęcia nadal korzysta z skonfigurowanego endpointu API, który może mieć własne opłaty i limity. SDXL, Flux i GGUF nie są obsługiwane przez ten ekran. ONNX/TFLite wymagają adapterów konkretnych zadań.")
             .setPositiveButton("OK", null).show()
     }
 
