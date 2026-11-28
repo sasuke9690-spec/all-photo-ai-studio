@@ -53,7 +53,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(34, 41, 54))
             contentDescription = "Podgląd zdjęcia"
         }
-        root.addView(preview, LinearLayout.LayoutParams(-1, 0, 1f).apply { bottomMargin = 10 })
+        root.addView(preview, LinearLayout.LayoutParams(-1, dp(300)).apply { bottomMargin = dp(10) })
         status = TextView(this).apply {
             text = "Wybierz zdjęcie, aby rozpocząć."
             setTextColor(Color.LTGRAY); gravity = Gravity.CENTER
@@ -91,7 +91,7 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
 
-    private fun wrap() = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT)
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()\n    private fun wrap() = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT)
     private fun addButton(root: LinearLayout, label: String, action: () -> Unit) {
         root.addView(Button(this).apply {
             text = label; isAllCaps = false
