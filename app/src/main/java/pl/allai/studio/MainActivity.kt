@@ -4,9 +4,12 @@ import androidx.activity.ComponentActivity
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
+import android.graphics.Matrix
+import android.graphics.Paint
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -21,7 +24,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import java.io.OutputStream
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
@@ -32,6 +35,8 @@ class MainActivity : ComponentActivity() {
     private var contrast = 100
     private var saturation = 100
     private var monochrome = false
+    private var rotation = 0
+    private var flipHorizontal = false
 
     private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) loadImage(uri)
@@ -49,16 +54,15 @@ class MainActivity : ComponentActivity() {
             setBackgroundColor(Color.rgb(15, 19, 28))
         }
         val scroll = ScrollView(this).apply { addView(page) }
-        val heading = TextView(this).apply {
+        page.addView(TextView(this).apply {
             text = "ALL AI – STUDIO"
             textSize = 25f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, dp(4))
-        }
-        page.addView(heading, matchWrap())
+        }, matchWrap())
         page.addView(TextView(this).apply {
-            text = "Lokalny edytor zdjęć • wersja 1.0"
+            text = "Edytor zdjęć • narzędzia podstawowe"
             textSize = 14f
             gravity = Gravity.CENTER
             setTextColor(Color.LTGRAY)
@@ -73,24 +77,22 @@ class MainActivity : ComponentActivity() {
             contentDescription = "Podgląd edytowanego zdjęcia"
         }
         page.addView(preview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(280)))
-
         page.addView(actionButton("Wybierz zdjęcie") { imagePicker.launch("image/*") })
         page.addView(sectionTitle("KOREKCJA OBRAZU"))
         addSlider(page, "Jasność", 0, 200, 100) { brightness = it; updatePreview() }
         addSlider(page, "Kontrast", 0, 200, 100) { contrast = it; updatePreview() }
         addSlider(page, "Nasycenie", 0, 200, 100) { saturation = it; updatePreview() }
 
-        val presets = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
+        val presets = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         presets.addView(actionButton("Oryginał") { resetAdjustments() }, weighted())
-        presets.addView(actionButton("Czarno-białe") {
-            monochrome = !monochrome
-            updatePreview()
-        }, weighted())
+        presets.addView(actionButton("Czarno-białe") { monochrome = !monochrome; updatePreview() }, weighted())
         page.addView(presets, matchWrap())
 
+        page.addView(sectionTitle("OBRÓT I ODBICIE"))
+        val transforms = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        transforms.addView(actionButton("Obróć 90°") { rotation = (rotation + 90) % 360; updatePreview() }, weighted())
+        transforms.addView(actionButton("Odbij") { flipHorizontal = !flipHorizontal; updatePreview() }, weighted())
+        page.addView(transforms, matchWrap())
         page.addView(actionButton("Zapisz edytowane zdjęcie") { saveImage() })
         status = TextView(this).apply {
             text = "Wybierz zdjęcie, aby rozpocząć edycję."
@@ -146,19 +148,30 @@ class MainActivity : ComponentActivity() {
         try {
             val bitmap = if (Build.VERSION.SDK_INT >= 28) {
                 val source = android.graphics.ImageDecoder.createSource(contentResolver, uri)
-                android.graphics.ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
-                    decoder.isMutableRequired = false
+                android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    val width = info.size.width
+                    val height = info.size.height
+                    val scale = minOf(1.0, 2048.0 / max(width, height))
+                    decoder.setTargetSize((width * scale).roundToInt().coerceAtLeast(1), (height * scale).roundToInt().coerceAtLeast(1))
                 }
             } else {
-                contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                contentResolver.openInputStream(uri)?.use { input ->
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeStream(input, null, bounds)
+                    val sample = max(1, max(bounds.outWidth, bounds.outHeight) / 2048)
+                    val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                    contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                }
             }
             if (bitmap == null) {
                 toast("Nie udało się odczytać zdjęcia.")
                 return
             }
+            original?.recycle()
             original = bitmap.copy(Bitmap.Config.ARGB_8888, false)
+            bitmap.recycle()
             resetAdjustments()
-            status.text = "Zdjęcie wczytane: ${bitmap.width} × ${bitmap.height}px"
+            status.text = "Zdjęcie wczytane. Podgląd roboczy do 2048 px."
         } catch (e: Exception) {
             toast("Błąd wczytywania zdjęcia: ${e.localizedMessage ?: "nieznany błąd"}")
         }
@@ -169,47 +182,61 @@ class MainActivity : ComponentActivity() {
         contrast = 100
         saturation = 100
         monochrome = false
+        rotation = 0
+        flipHorizontal = false
         updatePreview()
-        status.text = if (original == null) "Najpierw wybierz zdjęcie." else "Ustawienia przywrócone."
+        status.text = if (original == null) "Najpierw wybierz zdjęcie." else "Korekty i transformacje przywrócone."
     }
 
     private fun colorFilter(): ColorMatrixColorFilter {
-        val saturationMatrix = ColorMatrix().apply { setSaturation(if (monochrome) 0f else saturation / 100f) }
+        val matrix = ColorMatrix().apply { setSaturation(if (monochrome) 0f else saturation / 100f) }
         val scale = contrast / 100f
         val offset = (brightness - 100) * 1.15f
-        val contrastMatrix = ColorMatrix(floatArrayOf(
+        val tone = ColorMatrix(floatArrayOf(
             scale, 0f, 0f, 0f, offset,
             0f, scale, 0f, 0f, offset,
             0f, 0f, scale, 0f, offset,
             0f, 0f, 0f, 1f, 0f
         ))
-        saturationMatrix.postConcat(contrastMatrix)
-        return ColorMatrixColorFilter(saturationMatrix)
+        matrix.postConcat(tone)
+        return ColorMatrixColorFilter(matrix)
     }
 
     private fun updatePreview() {
         preview.colorFilter = colorFilter()
-        if (original != null) preview.setImageBitmap(original)
+        preview.rotation = rotation.toFloat()
+        preview.scaleX = if (flipHorizontal) -1f else 1f
+        original?.let { preview.setImageBitmap(it) }
     }
 
     private fun renderEdited(): Bitmap? {
         val source = original ?: return null
-        val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(output)
-        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { colorFilter = colorFilter() }
-        canvas.drawBitmap(source, 0f, 0f, paint)
+        val swap = rotation % 180 != 0
+        val width = if (swap) source.height else source.width
+        val height = if (swap) source.width else source.height
+        val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { colorFilter = colorFilter() }
+        val matrix = Matrix().apply {
+            postTranslate(-source.width / 2f, -source.height / 2f)
+            if (flipHorizontal) postScale(-1f, 1f)
+            postRotate(rotation.toFloat())
+            postTranslate(width / 2f, height / 2f)
+        }
+        canvas.drawBitmap(source, matrix, paint)
         return output
     }
 
     private fun saveImage() {
         val bitmap = try { renderEdited() } catch (e: Exception) {
-            toast("Nie udało się przygotować zdjęcia.")
+            toast("Za mało pamięci, aby przygotować zdjęcie.")
             null
         } ?: run {
             toast("Najpierw wybierz zdjęcie.")
             return
         }
-        var stream: OutputStream? = null
+        var stream: java.io.OutputStream? = null
+        var savedUri: Uri? = null
         try {
             val name = "ALL_AI_${System.currentTimeMillis()}.jpg"
             val values = ContentValues().apply {
@@ -220,6 +247,7 @@ class MainActivity : ComponentActivity() {
             }
             val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
                 ?: throw IllegalStateException("Nie można utworzyć pliku w galerii.")
+            savedUri = uri
             stream = contentResolver.openOutputStream(uri) ?: throw IllegalStateException("Brak dostępu do zapisu.")
             if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, stream)) throw IllegalStateException("Zapis JPEG nie powiódł się.")
             stream.close()
@@ -231,6 +259,7 @@ class MainActivity : ComponentActivity() {
             status.text = "Zapisano w Galerii → Pictures/ALL AI."
             toast("Zdjęcie zapisane w galerii.")
         } catch (e: Exception) {
+            savedUri?.let { try { contentResolver.delete(it, null, null) } catch (_: Exception) {} }
             toast("Błąd zapisu: ${e.localizedMessage ?: "nieznany błąd"}")
         } finally {
             try { stream?.close() } catch (_: Exception) {}
