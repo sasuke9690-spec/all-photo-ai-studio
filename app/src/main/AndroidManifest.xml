@@ -22,6 +22,7 @@
         <activity android:name=".SmartMaintenanceActivity" android:exported="false" />
         <activity android:name=".AiLibraryActivity" android:exported="false" />
         <activity android:name=".LocalChatActivity" android:exported="false" />
+        <activity android:name=".RemoteChatActivity" android:exported="false" />
         <activity android:name=".MediaStudioActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:configChanges="orientation|screenSize" android:exported="true">
             <intent-filter>
