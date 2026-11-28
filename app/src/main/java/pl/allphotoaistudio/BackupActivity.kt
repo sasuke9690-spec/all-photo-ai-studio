@@ -160,7 +160,7 @@ class BackupActivity : Activity() {
                         count++
                         require(count <= 20000) { "Archiwum zawiera zbyt wiele plików" }
                         require(!entry.name.startsWith("/") && !entry.name.contains("\\") &&
-                            entry.name.split('/').none { it == ".." || it.isEmpty() }) { "Niebezpieczna ścieżka w archiwum" }
+                            entry.name.split('/').filter { it.isNotEmpty() }.none { it == ".." || it == "." }) { "Niebezpieczna ścieżka w archiwum" }
                         if (entry.name == "backup-info.json") {
                             val bytes = zip.readBytes()
                             val meta = JSONObject(String(bytes, Charsets.UTF_8))
@@ -200,10 +200,16 @@ class BackupActivity : Activity() {
                 if (prefsDir.isDirectory) addDirectory(zip, prefsDir, "shared_prefs", emptySet())
             }
 
+            // Replace old app files instead of merging stale files into the restored state.
+            filesDir.listFiles()?.filter { it.name != "recovery" }?.forEach { it.deleteRecursively() }
             val restoredFiles = File(staging, "files")
             if (restoredFiles.isDirectory) copyTree(restoredFiles, filesDir)
+            val prefsTarget = File(applicationInfo.dataDir, "shared_prefs")
             val restoredPrefs = File(staging, "shared_prefs")
-            if (restoredPrefs.isDirectory) copyTree(restoredPrefs, File(applicationInfo.dataDir, "shared_prefs"))
+            if (restoredPrefs.isDirectory) {
+                prefsTarget.deleteRecursively()
+                copyTree(restoredPrefs, prefsTarget)
+            }
             staging.deleteRecursively()
             status.text = "Przywracanie zakończone. Zamknij i uruchom ponownie aplikację."
             AlertDialog.Builder(this)
