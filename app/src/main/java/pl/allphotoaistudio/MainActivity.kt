@@ -78,6 +78,7 @@ class MainActivity : Activity() {
         addButton(root, "Lokalny chatbot AI — bez limitu i offline") { startActivity(Intent(this, LocalChatActivity::class.java)) }
         addButton(root, "Biblioteka modeli i programów AI") { startActivity(Intent(this, AiLibraryActivity::class.java)) }
         addButton(root, "Kopia zapasowa i odzyskiwanie") { startActivity(Intent(this, BackupActivity::class.java)) }
+        addButton(root, "Inteligentne aktualizacje, diagnostyka i naprawa") { startActivity(Intent(this, SmartMaintenanceActivity::class.java)) }
         addButton(root, "Centrum chatbotów AI") { chatbotHub() }
         addButton(root, "Darmowe generatory zdjęć AI") { imageAiHub() }
         addButton(root, "Generatywny retusz AI / usuwanie obiektów") { startActivity(Intent(this, AiRetouchActivity::class.java)) }
