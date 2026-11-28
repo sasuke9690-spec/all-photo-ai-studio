@@ -60,6 +60,7 @@ class MainActivity : Activity() {
         }
         root.addView(status, wrap())
         addButton(root, "Wybierz zdjęcie") { pickImage() }
+        addButton(root, "Studio wideo / animacje 2D — MP4 ze zdjęć") { startActivity(Intent(this, MediaStudioActivity::class.java)) }
         addButton(root, "Jasność, kontrast i nasycenie") { adjustments() }
         addButton(root, "Filtry: oryginał, czarno-biały, sepia, negatyw") { filters() }
         addButton(root, "Obróć zdjęcie o 90°") { remember(); rotateImage() }
