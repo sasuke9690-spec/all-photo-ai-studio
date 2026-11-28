@@ -75,7 +75,7 @@ class MainActivity : Activity() {
         addButton(root, "Cofnij wszystkie zmiany") { resetImage() }
         addButton(root, "Zapisz w Galerii") { saveImage() }
         addButton(root, "Udostępnij zdjęcie") { shareImage() }
-        addButton(root, "Lokalny chatbot AI — bez limitu i offline") { startActivity(Intent(this, LocalChatActivity::class.java)) }
+        addButton(root, "Lokalny chatbot AI — offline po pobraniu modelu") { startActivity(Intent(this, LocalChatActivity::class.java)) }
         addButton(root, "Chatboty online — OpenRouter i własne modele API") { startActivity(Intent(this, RemoteChatActivity::class.java)) }
         addButton(root, "Biblioteka modeli i programów AI") { startActivity(Intent(this, AiLibraryActivity::class.java)) }
         addButton(root, "Kopia zapasowa i odzyskiwanie") { startActivity(Intent(this, BackupActivity::class.java)) }
@@ -375,7 +375,7 @@ class MainActivity : Activity() {
 
     private fun aiInfo() {
         AlertDialog.Builder(this).setTitle("Moduł AI")
-            .setMessage("Moduł lokalny wykonuje segmentację osoby, ubrań, włosów, skóry i tła na urządzeniu. Nie generuje jeszcze nowych ubrań ani realistycznych scen. Do generatywnej edycji (img2img/inpainting) potrzebny jest osobny silnik dyfuzji i zgodny model. Zewnętrzny retusz nadal wymaga własnego API.")
+            .setMessage("Moduł lokalny wykonuje segmentację osoby, ubrań, włosów, skóry i tła na urządzeniu. To nie jest pełna edycja generatywna: nie zmienia jeszcze realistycznie ubrań ani sylwetki. W tej wersji nie ma lokalnego silnika Stable Diffusion/Flux ani llama.cpp dla GGUF. Retusz generatywny korzysta z skonfigurowanego endpointu API, który może mieć własne opłaty i limity. ONNX/TFLite są oznaczane jako uruchamialne wyłącznie po podstawowej kontroli zgodności pojedynczych tensorów FLOAT32; nadal mogą wymagać adaptera konkretnego zadania. Modele trzeba sprawdzić pod kątem licencji, rozmiaru, pamięci RAM i zgodności z Androidem.")
             .setPositiveButton("OK", null).show()
     }
 
