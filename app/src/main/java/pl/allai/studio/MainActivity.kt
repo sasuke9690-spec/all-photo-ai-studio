@@ -18,6 +18,15 @@ import android.provider.MediaStore
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
+import android.widget.CheckBox
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -47,6 +56,10 @@ class MainActivity : ComponentActivity() {
     private var overlayScale = 60
     private var overlayX = 0
     private var overlayY = 0
+    private lateinit var endpointInput: EditText
+    private lateinit var promptInput: EditText
+    private lateinit var workflowInput: EditText
+    private lateinit var consentCheck: CheckBox
 
     private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) loadImage(uri)
@@ -114,6 +127,17 @@ class MainActivity : ComponentActivity() {
 
         page.addView(sectionTitle("NARZĘDZIA AI"))
         page.addView(actionButton("Usuń tło AI") { removeBackgroundAi() })
+        page.addView(sectionTitle("GENERATYWNA EDYCJA AI – SERWER COMFYUI"))
+        page.addView(TextView(this).apply { text = "Połącz własny serwer ComfyUI z modelem generatywnym. Zdjęcie zostanie wysłane na wskazany serwer. Workflow może realizować zmianę ubrań, stylizacji, tła, retusz i inne edycje."; setTextColor(Color.LTGRAY); textSize = 12f })
+        endpointInput = EditText(this).apply { hint = "Adres serwera HTTPS, np. https://twoj-serwer"; setSingleLine(true); setTextColor(Color.WHITE); setHintTextColor(Color.GRAY) }
+        page.addView(endpointInput, matchWrap())
+        promptInput = EditText(this).apply { hint = "Opisz zmianę, np. zamień ubranie na czerwoną sukienkę"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY); minLines = 2; gravity = Gravity.TOP }
+        page.addView(promptInput, matchWrap())
+        workflowInput = EditText(this).apply { hint = "Wklej workflow API JSON z ComfyUI. Placeholdery: \${IMAGE_FILENAME} i \${PROMPT}."; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY); minLines = 5; gravity = Gravity.TOP; setTextIsSelectable(true) }
+        page.addView(workflowInput, matchWrap())
+        consentCheck = CheckBox(this).apply { text = "Potwierdzam, że przedstawiona osoba jest pełnoletnia i wyraziła zgodę na edycję."; setTextColor(Color.WHITE) }
+        page.addView(consentCheck, matchWrap())
+        page.addView(actionButton("Wykonaj generatywną edycję AI") { runGenerativeEdit() })
         page.addView(actionButton("Dodaj ubranie / warstwę PNG") { overlayPicker.launch("image/png") })
         addSlider(page, "Szerokość warstwy ubrania", 10, 150, 60) { overlayScale = it; updatePreview() }
         addSlider(page, "Pozycja ubrania poziomo", -100, 100, 0) { overlayX = it; updatePreview() }
@@ -242,6 +266,106 @@ class MainActivity : ComponentActivity() {
             toast("Nie udało się dodać warstwy: ${e.localizedMessage ?: "błąd pliku"}")
         }
     }
+
+    private fun runGenerativeEdit() {
+        val source = original ?: run { toast("Najpierw wybierz zdjęcie."); return }
+        val endpoint = endpointInput.text.toString().trim().trimEnd('/')
+        val prompt = promptInput.text.toString().trim()
+        val workflowText = workflowInput.text.toString().trim()
+        if (!endpoint.startsWith("https://")) { toast("Wpisz adres HTTPS serwera ComfyUI."); return }
+        if (prompt.isBlank() || workflowText.isBlank()) { toast("Wpisz opis edycji i workflow API JSON."); return }
+        if (!consentCheck.isChecked) { toast("Potwierdź pełnoletność i zgodę osoby na edycję."); return }
+        if (busy) return
+        val workflow = try { JSONObject(workflowText) } catch (_: Exception) { toast("Workflow nie jest poprawnym JSON."); return }
+        busy = true
+        status.text = "Wysyłanie zdjęcia do serwera AI…"
+        Thread {
+            try {
+                val inputFile = File(cacheDir, "all_ai_input_${System.currentTimeMillis()}.png")
+                FileOutputStream(inputFile).use { out ->
+                    val bmp = source.copy(Bitmap.Config.ARGB_8888, false)
+                    try { if (!bmp.compress(Bitmap.CompressFormat.PNG, 100, out)) throw IllegalStateException("Nie udało się przygotować zdjęcia.") } finally { bmp.recycle() }
+                }
+                val uploadedName = uploadComfyImage(endpoint, inputFile)
+                inputFile.delete()
+                val replaced = replaceWorkflowTokens(workflow, uploadedName, prompt)
+                val submit = JSONObject().put("prompt", replaced)
+                val response = httpRequest("$endpoint/prompt", "POST", submit.toString().toByteArray(Charsets.UTF_8), "application/json")
+                val promptId = JSONObject(response).optString("prompt_id")
+                if (promptId.isBlank()) throw IllegalStateException("Serwer nie zwrócił prompt_id.")
+                runOnUiThread { status.text = "Model AI pracuje…" }
+                var output: JSONObject? = null
+                for (attempt in 0 until 180) {
+                    Thread.sleep(2000)
+                    val historyText = httpRequest("$endpoint/history/$promptId", "GET")
+                    val history = JSONObject(historyText).optJSONObject(promptId)
+                    val outputs = history?.optJSONObject("outputs")
+                    if (outputs != null) {
+                        val keys = outputs.keys()
+                        while (keys.hasNext() && output == null) {
+                            val node = outputs.optJSONObject(keys.next()) ?: continue
+                            val images = node.optJSONArray("images") ?: continue
+                            if (images.length() > 0) output = images.optJSONObject(0)
+                        }
+                    }
+                    if (output != null) break
+                }
+                val imageInfo = output ?: throw IllegalStateException("Brak wyniku. Sprawdź workflow i logi ComfyUI.")
+                val query = "filename=${enc(imageInfo.getString("filename"))}&subfolder=${enc(imageInfo.optString("subfolder"))}&type=${enc(imageInfo.optString("type", "output"))}"
+                val bytes = httpRequestBytes("$endpoint/view?$query", "GET")
+                val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw IllegalStateException("Serwer zwrócił nieprawidłowy obraz.")
+                val scale = minOf(1.0, 2048.0 / max(decoded.width, decoded.height))
+                val result = if (scale < 1.0) Bitmap.createScaledBitmap(decoded, (decoded.width * scale).roundToInt(), (decoded.height * scale).roundToInt(), true) else decoded
+                runOnUiThread {
+                    if (original !== source) { result.recycle(); status.text = "Zdjęcie źródłowe zmieniło się podczas edycji."; busy = false; return@runOnUiThread }
+                    original?.recycle(); original = result
+                    clothingOverlay?.recycle(); clothingOverlay = null
+                    resetAdjustments()
+                    status.text = "Generatywna edycja AI zakończona. Zapisz wynik w galerii."
+                    toast("Gotowe. Sprawdź wynik i zapisz zdjęcie.")
+                }
+            } catch (e: Exception) {
+                runOnUiThread { status.text = "Edycja AI nie powiodła się."; toast("Błąd serwera AI: ${e.localizedMessage ?: "nieznany błąd"}") }
+            } finally {
+                busy = false
+            }
+        }.start()
+    }
+
+    private fun uploadComfyImage(endpoint: String, file: File): String {
+        val boundary = "----ALLAI${System.currentTimeMillis()}"
+        val connection = (URL("$endpoint/upload/image").openConnection() as HttpURLConnection).apply { requestMethod = "POST"; doOutput = true; connectTimeout = 20000; readTimeout = 60000; setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary") }
+        connection.outputStream.use { out ->
+            out.write("--$boundary\r\nContent-Disposition: form-data; name=\"image\"; filename=\"source.png\"\r\nContent-Type: image/png\r\n\r\n".toByteArray())
+            FileInputStream(file).use { it.copyTo(out) }
+            out.write("\r\n--$boundary--\r\n".toByteArray())
+        }
+        val response = connection.inputStream.bufferedReader().use { it.readText() }
+        connection.disconnect()
+        return JSONObject(response).getString("name")
+    }
+
+    private fun replaceWorkflowTokens(value: Any, imageName: String, prompt: String): Any = when (value) {
+        is JSONObject -> JSONObject().also { out -> val keys = value.keys(); while (keys.hasNext()) { val key = keys.next(); out.put(key, replaceWorkflowTokens(value.get(key), imageName, prompt)) } }
+        is org.json.JSONArray -> org.json.JSONArray().also { out -> for (i in 0 until value.length()) out.put(replaceWorkflowTokens(value.get(i), imageName, prompt)) }
+        is String -> value.replace("\${IMAGE_FILENAME}", imageName).replace("\${PROMPT}", prompt)
+        else -> value
+    }
+
+    private fun httpRequest(url: String, method: String, body: ByteArray? = null, contentType: String? = null): String = String(httpRequestBytes(url, method, body, contentType), Charsets.UTF_8)
+
+    private fun httpRequestBytes(url: String, method: String, body: ByteArray? = null, contentType: String? = null): ByteArray {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply { requestMethod = method; connectTimeout = 20000; readTimeout = 60000; if (body != null) { doOutput = true; setRequestProperty("Content-Type", contentType ?: "application/json") } }
+        if (body != null) connection.outputStream.use { it.write(body) }
+        val code = connection.responseCode
+        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+        val bytes = stream?.use { it.readBytes() } ?: ByteArray(0)
+        connection.disconnect()
+        if (code !in 200..299) throw IllegalStateException("HTTP $code: ${String(bytes, Charsets.UTF_8).take(300)}")
+        return bytes
+    }
+
+    private fun enc(value: String) = URLEncoder.encode(value, "UTF-8")
 
     private fun removeBackgroundAi() {
         val source = original
