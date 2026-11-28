@@ -109,13 +109,46 @@ class MainActivity : Activity() {
         val uri = data?.data ?: return
         try {
             try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
-            val bitmap = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-                ?: throw IllegalStateException("Nie można odczytać zdjęcia")
-            original = bitmap.copy(Bitmap.Config.ARGB_8888, true)
+            val bitmap = decodeScaledBitmap(uri)
+            original?.takeIf { !it.isRecycled }?.recycle()
+            edited?.takeIf { it !== original && !it.isRecycled }?.recycle()
+            original = bitmap
+            edited = null
             resetSettings()
             render()
             status.text = "Wczytano zdjęcie: ${bitmap.width} × ${bitmap.height}"
         } catch (e: Exception) { toast("Błąd otwierania: ${e.message}") }
+    }
+
+    /**
+     * Decode a bounded editing working copy. Full-resolution sources remain untouched in
+     * the user's gallery; a 3072 px working edge keeps editor RAM predictable on mobile.
+     */
+    private fun decodeScaledBitmap(uri: android.net.Uri): Bitmap {
+        val maxEdge = 3072
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            val source = ImageDecoder.createSource(contentResolver, uri)
+            return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                val scale = minOf(1f, maxEdge.toFloat() / maxOf(info.size.width, info.size.height))
+                decoder.setTargetSize(
+                    (info.size.width * scale).toInt().coerceAtLeast(1),
+                    (info.size.height * scale).toInt().coerceAtLeast(1)
+                )
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                decoder.isMutableRequired = true
+            }
+        }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            ?: throw IllegalStateException("Nie można odczytać zdjęcia")
+        var sample = 1
+        while (maxOf(bounds.outWidth / sample, bounds.outHeight / sample) > maxEdge) sample *= 2
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        return contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+            ?: throw IllegalStateException("Nie można zdekodować zdjęcia")
     }
 
     private fun resetSettings() {
@@ -336,6 +369,15 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this).setTitle("Moduł AI")
             .setMessage("Generowanie obrazu, inteligentny retusz, usuwanie obiektów i zmiana tła wymagają połączenia z dostawcą modeli AI przez bezpieczny serwer. Klucza API nie wolno umieszczać w aplikacji ani publicznym repozytorium. Obecna wersja zawiera działające narzędzia edycji offline; moduł generatywny wymaga konfiguracji usługi.")
             .setPositiveButton("OK", null).show()
+    }
+
+    override fun onDestroy() {
+        preview.setImageDrawable(null)
+        edited?.takeIf { it !== original && !it.isRecycled }?.recycle()
+        edited = null
+        original?.takeIf { !it.isRecycled }?.recycle()
+        original = null
+        super.onDestroy()
     }
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
