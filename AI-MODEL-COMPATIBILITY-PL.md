@@ -1,4 +1,4 @@
-# Zgodność modeli AI — ALL Photo AI Studio 1.8.1
+# Zgodność modeli AI — ALL Photo AI Studio 1.8.2
 
 Ten dokument rozróżnia **import pliku**, **inspekcję modelu** i **rzeczywiste uruchomienie zadania**. Samo dodanie modelu do biblioteki nie oznacza, że aplikacja potrafi go wykonać.
 
@@ -8,7 +8,7 @@ Ten dokument rozróżnia **import pliku**, **inspekcję modelu** i **rzeczywiste
 - Segmentacja osoby, wybranych klas ubioru i tła działa lokalnie przez MediaPipe Tasks Vision po pobraniu modelu segmentacji.
 - Lokalny chatbot korzysta z przygotowanej integracji MediaPipe Tasks GenAI i wymaga pobrania kompatybilnego pakietu modelu. Działa offline po pobraniu i poprawnym uruchomieniu modelu; szybkość i dostępna długość kontekstu zależą od pamięci oraz urządzenia.
 - Lokalny generator tekst-na-obraz wykorzystuje MediaPipe Image Generator dla modeli zgodnych z architekturą Stable Diffusion 1.5. Aplikacja udostępnia opcjonalne pobranie gotowego modelu społecznościowego `cuesetac/sd15-mediapipe` (archiwum ok. 2,07 GB) z Hugging Face; przed rozpakowaniem sprawdza SHA-256 `b8de2f5c339b63d9b9fb6c17d56b73128597e1189bda43965d86bc829b3cfc96`. Można też zaimportować własny katalog modelu MediaPipe. Wagi nie są dołączone do APK.
-- Retusz generatywny konkretnego zdjęcia nadal korzysta z wybranego przez użytkownika endpointu API. Wymaga klucza i może podlegać opłatom, limitom oraz zasadom dostawcy. Zdjęcie jest wysyłane do tego dostawcy.
+- Retusz generatywny istniejącego zdjęcia korzysta z wybranego przez użytkownika endpointu zgodnego z OpenAI Images Edits. Ekran zawiera presety realistycznej zmiany ubrań, subtelnej korekty sylwetki, zmiany tła, edycji łączonej i poprawy jakości. Dla modelu GPT Image wysyłany jest parametr `input_fidelity=high`, a prompty wymagają zachowania tożsamości, naturalnej anatomii, tekstury materiału i zgodnego oświetlenia. Wymaga klucza API; zdjęcie jest wysyłane do dostawcy i mogą obowiązywać opłaty, limity oraz zasady dostawcy. To nie jest lokalny ani nieograniczony silnik.
 - Biblioteka pozwala importować pliki i przechowuje je w prywatnym katalogu aplikacji. Import ma limit zależny od wolnego miejsca, z rezerwą na działanie systemu.
 
 ## Rozpoznawane formaty
