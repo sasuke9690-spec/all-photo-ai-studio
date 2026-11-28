@@ -186,19 +186,20 @@ class MainActivity : Activity() {
                 })
             })
         }
+        val before = state()
         addSlider("Jasność", -100, 100, brightness.toInt()) { brightness = it.toFloat() }
         addSlider("Kontrast", 50, 200, (contrast * 100).toInt()) { contrast = it / 100f }
         addSlider("Nasycenie", 0, 200, (saturation * 100).toInt()) { saturation = it / 100f }
         AlertDialog.Builder(this).setTitle("Dostosuj zdjęcie").setView(box)
-            .setPositiveButton("Gotowe", null)
-            .setNegativeButton("Resetuj") { _, _ -> resetImage() }.show()
+            .setPositiveButton("Zastosuj") { _, _ -> undoStack.addLast(before); if (undoStack.size > 30) undoStack.removeFirst(); redoStack.clear() }
+            .setNegativeButton("Anuluj") { _, _ -> applyState(before) }.show()
     }
 
     private fun filters() {
         if (original == null) return toast("Najpierw wybierz zdjęcie")
         val choices = arrayOf("Oryginał", "Czarno-biały", "Sepia", "Negatyw")
         AlertDialog.Builder(this).setTitle("Filtry").setItems(choices) { _, which ->
-            filter = which; render(); status.text = "Filtr: ${choices[which]}"
+            remember(); filter = which; render(); status.text = "Filtr: ${choices[which]}"
         }.show()
     }
 
@@ -222,7 +223,9 @@ class MainActivity : Activity() {
 
     private fun resetImage() {
         if (original == null) return toast("Najpierw wybierz zdjęcie")
-        resetSettings(); render(); status.text = "Przywrócono oryginalny wygląd."
+        remember(); brightness = 0f; contrast = 1f; saturation = 1f; rotation = 0f; filter = 0
+        flipHorizontal = false; flipVertical = false; cropScale = 1f; overlayText = ""
+        render(); status.text = "Przywrócono oryginalny wygląd."
     }
 
     private fun exportUri(bitmap: Bitmap): android.net.Uri {
