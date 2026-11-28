@@ -80,6 +80,7 @@ class MainActivity : Activity() {
         addButton(root, "Kopia zapasowa i odzyskiwanie") { startActivity(Intent(this, BackupActivity::class.java)) }
         addButton(root, "Centrum chatbotów AI") { chatbotHub() }
         addButton(root, "Darmowe generatory zdjęć AI") { imageAiHub() }
+        addButton(root, "Generatywny retusz AI / usuwanie obiektów") { startActivity(Intent(this, AiRetouchActivity::class.java)) }
         addButton(root, "Funkcje AI") { aiInfo() }
         root.addView(TextView(this).apply {
             text = "Edycja podstawowa działa offline. Oryginał pozostaje bez zmian. Funkcje generatywnej AI wymagają bezpiecznego połączenia z usługą AI."
