@@ -1,4 +1,4 @@
-# ALL PHOTO AI STUDIO
+# ALL BOT AI STUDIO
 
 Aplikacja Android rozwijana jako lokalne studio zdjęć, multimediów i narzędzi AI.
 
