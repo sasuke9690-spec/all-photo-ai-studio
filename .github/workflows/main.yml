@@ -99,17 +99,17 @@ jobs:
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          cp "$APK" ALL-PHOTO-AI-STUDIO.apk
-          sha256sum ALL-PHOTO-AI-STUDIO.apk > ALL-PHOTO-AI-STUDIO-SHA256.txt
-          ls -lh ALL-PHOTO-AI-STUDIO.apk ALL-PHOTO-AI-STUDIO-SHA256.txt
+          cp "$APK" ALL-BOT-AI-STUDIO.apk
+          sha256sum ALL-BOT-AI-STUDIO.apk > ALL-BOT-AI-STUDIO-SHA256.txt
+          ls -lh ALL-BOT-AI-STUDIO.apk ALL-BOT-AI-STUDIO-SHA256.txt
 
       - name: Zapisz APK jako artefakt
         uses: actions/upload-artifact@v4
         with:
-          name: ALL-PHOTO-AI-STUDIO-RELEASE-APK
+          name: ALL-BOT-AI-STUDIO-RELEASE-APK
           path: |
-            ALL-PHOTO-AI-STUDIO.apk
-            ALL-PHOTO-AI-STUDIO-SHA256.txt
+            ALL-BOT-AI-STUDIO.apk
+            ALL-BOT-AI-STUDIO-SHA256.txt
           if-no-files-found: error
           retention-days: 90
 
@@ -118,7 +118,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v1.5.0-build-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" ALL-PHOTO-AI-STUDIO.apk ALL-PHOTO-AI-STUDIO-SHA256.txt \
-            --title "ALL PHOTO AI STUDIO 1.5.0 - Release APK" \
+          gh release create "$TAG" ALL-BOT-AI-STUDIO.apk ALL-BOT-AI-STUDIO-SHA256.txt \
+            --title "ALL BOT AI STUDIO 1.5.0 - Release APK" \
             --notes "Naprawione deklaracje ekranów Androida i lokalny chatbot offline z publicznym modelem Qwen2.5. Commit: ${GITHUB_SHA}. APK podpisany stałym kluczem projektu; suma SHA-256 w pliku obok." \
             --target "${GITHUB_SHA}"
