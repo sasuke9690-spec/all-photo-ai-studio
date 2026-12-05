@@ -39,7 +39,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(16, 20, 29))
         }
         root.addView(TextView(this).apply {
-            text = "ALL PHOTO AI STUDIO"
+            text = "ALL BOT AI STUDIO"
             textSize = 25f; gravity = Gravity.CENTER
             setTextColor(Color.WHITE); setPadding(0, 6, 0, 4)
         }, wrap())
@@ -278,7 +278,7 @@ class MainActivity : Activity() {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "ALL_PHOTO_AI_${System.currentTimeMillis()}.jpg")
             put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/ALL Photo AI Studio")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/ALL Bot AI Studio")
         }
         val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
             ?: throw IllegalStateException("Nie można utworzyć pliku")
